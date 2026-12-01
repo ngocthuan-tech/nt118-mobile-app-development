@@ -47,7 +47,6 @@
 
     <!-- Màn camera của Trưởng nhóm (Figma 18, 27–36) -->
     <dimen name="permission_illustration_size">220dp</dimen>
-    <dimen name="readiness_start_button_size">132dp</dimen>
     <dimen name="countdown_ring_size">200dp</dimen>
     <dimen name="rest_ring_size">180dp</dimen>
     <dimen name="share_card_radius">24dp</dimen>

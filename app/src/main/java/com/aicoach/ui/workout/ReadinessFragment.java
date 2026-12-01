@@ -33,11 +33,15 @@ import com.aicoach.pose.ReadinessEvaluator;
 /**
  * Figma 27 + 28 "Kiểm tra sẵn sàng" (Trưởng nhóm) — dùng camera + ML Kit thật.
  * Mỗi khung hình chấm 3 mục (ReadinessEvaluator): khung hình, ánh sáng, hướng đứng.
- * Đạt liên tục 2 giây thì TỰ sang đếm ngược — người tập đang đứng xa máy không cần quay lại bấm nút.
+ * KHÔNG có nút "Bắt đầu": người tập đứng xa máy 2–3 m, đủ 3 mục xanh giữ 2 giây là tự sang đếm ngược
+ * (thanh tiến độ to ở dưới cho thấy từ xa). Chạy lại máy để bấm nút sẽ làm lệch khung hình vừa căn xong.
+ * ML Kit đôi khi mất mắt cá 1–2 khung hình: lỗi chớp nhoáng dưới GRACE_MS không bắt đếm lại từ đầu.
  */
 public class ReadinessFragment extends BaseFragment<FragmentReadinessBinding> {
 
     private static final long AUTO_START_MS = 2000;
+    /** Mất đạt ngắn hơn khoảng này (ML Kit chớp 1–2 khung) thì vẫn giữ tiến độ tự vào tập. */
+    private static final long GRACE_MS = 700;
     private static final long VOICE_HINT_GAP_MS = 6000;
 
     private String exerciseId;
@@ -46,6 +50,7 @@ public class ReadinessFragment extends BaseFragment<FragmentReadinessBinding> {
     private PoseCamera camera;
     private VoiceCoach voice;
     private long readySinceMs = -1;
+    private long lastReadyMs = -1;
     private long lastHintMs;
     private boolean leaving;
 
@@ -69,6 +74,7 @@ public class ReadinessFragment extends BaseFragment<FragmentReadinessBinding> {
         rule = step != null ? ExerciseRules.create(exerciseId, step.sets, step.target) : ExerciseRules.create(exerciseId);
         leaving = false;
         readySinceMs = -1;
+        lastReadyMs = -1;
         if (sessionVm.isMultiExercise()) {
             // Buổi giáo án: báo đang ở bài mấy + cách đứng của bài này (mỗi bài có thể cần hướng khác)
             voice.say("Bài " + sessionVm.position() + " trên " + sessionVm.size() + ": " + rule.name
@@ -79,14 +85,16 @@ public class ReadinessFragment extends BaseFragment<FragmentReadinessBinding> {
         binding.btnBack.setOnClickListener(v -> NavHostFragment.findNavController(this).navigateUp());
         binding.btnRefresh.setOnClickListener(v -> {
             readySinceMs = -1;
+            lastReadyMs = -1;
             lastHintMs = 0;
+            renderAutoStart(-1);
         });
-        binding.btnStart.setOnClickListener(v -> startWorkout());
 
         // Khung nét đứt: bỏ backgroundTint trong XML (tint làm cả khung bị tô kín màu xanh),
         // đổi màu viền trực tiếp trên drawable.
         binding.bodyFrame.setBackgroundTintList(null);
         render(CheckStatus.ERROR, CheckStatus.PENDING, CheckStatus.PENDING, R.string.workout_check_orientation_wait, false);
+        renderAutoStart(-1);
 
         camera = new PoseCamera(requireContext());
         camera.start(getViewLifecycleOwner(), binding.previewView, this::onPoseFrame);
@@ -103,16 +111,36 @@ public class ReadinessFragment extends BaseFragment<FragmentReadinessBinding> {
 
         long now = SystemClock.elapsedRealtime();
         if (r.canStart()) {
+            lastReadyMs = now;
             if (readySinceMs < 0) {
                 readySinceMs = now;
                 voice.say("Tốt lắm, giữ nguyên", true);
             } else if (now - readySinceMs >= AUTO_START_MS) {
+                // Chỉ vào tập khi khung hình HIỆN TẠI đạt (không vào giữa lúc đang chớp lỗi)
                 startWorkout();
+                return;
             }
+        } else if (readySinceMs >= 0 && now - lastReadyMs < GRACE_MS) {
+            // Lỗi chớp nhoáng: giữ tiến độ, không nhắc, không đếm lại từ đầu
         } else {
             readySinceMs = -1;
             speakHint(r, now);
         }
+        renderAutoStart(readySinceMs < 0 ? -1 : now - readySinceMs);
+    }
+
+    /** Thanh tiến độ tự vào tập. heldMs < 0 = chưa đạt đủ 3 mục. */
+    private void renderAutoStart(long heldMs) {
+        if (binding == null) return;
+        if (heldMs < 0) {
+            binding.tvAutoStart.setText(R.string.ai_readiness_waiting);
+            binding.progressAutoStart.setProgressCompat(0, false);
+            return;
+        }
+        long left = Math.max(0, AUTO_START_MS - heldMs);
+        int seconds = (int) Math.max(1, (left + 999) / 1000);
+        binding.tvAutoStart.setText(getString(R.string.ai_readiness_hold, seconds));
+        binding.progressAutoStart.setProgressCompat((int) Math.min(100, heldMs * 100 / AUTO_START_MS), false);
     }
 
     /** Nhắc bằng giọng nói, cách nhau vài giây cho đỡ phiền. */
@@ -170,10 +198,6 @@ public class ReadinessFragment extends BaseFragment<FragmentReadinessBinding> {
                 ColorStateList.valueOf(color(R.color.white)));
         binding.chipStatus.setBackgroundTintList(ColorStateList.valueOf(color(
                 ready ? R.color.state_success : personVisible ? R.color.white_10 : R.color.state_warning)));
-
-        boolean canStart = frame.isPassing() && light.isPassing() && orientation.isPassing();
-        binding.btnStart.setEnabled(canStart);
-        binding.btnStart.setAlpha(canStart ? 1f : 0.35f);
     }
 
     @StringRes
