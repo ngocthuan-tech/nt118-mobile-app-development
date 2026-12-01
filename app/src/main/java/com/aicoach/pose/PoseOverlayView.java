@@ -18,7 +18,10 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Lớp vẽ khung xương đè lên camera (Figma: "Khung xương AI (ML Kit Pose)").
+ * Lớp vẽ đè lên camera.
+ * Bản gọn cho màn tập: KHÔNG vẽ khung xương / chấm khớp lên người (đỡ rối mắt),
+ * chỉ khoanh đỏ đúng khớp đang sai khi có lỗi tư thế. Muốn bật lại khung xương (VD để demo)
+ * thì gọi {@link #setShowSkeleton(boolean)} với true.
  * Nhận PoseFrame (toạ độ theo ẢNH camera) rồi tự đổi sang toạ độ View:
  *   - PreviewView dùng scaleType fillCenter → phóng to cho phủ kín rồi cắt mép, căn giữa
  *   - Camera trước được PreviewView lật gương → lật trục x tương ứng
@@ -45,6 +48,8 @@ public class PoseOverlayView extends View {
     private List<Bone> bones = Collections.emptyList();
     private List<PointF> joints = Collections.emptyList();
     private List<PointF> warningJoints = Collections.emptyList();
+    /** Mặc định tắt: màn tập chỉ cần vòng đỏ ở khớp sai. */
+    private boolean showSkeleton = false;
 
     public PoseOverlayView(Context context) {
         this(context, null);
@@ -108,6 +113,13 @@ public class PoseOverlayView extends View {
         setSkeleton(b, j, w);
     }
 
+    /** Bật/tắt vẽ khung xương + chấm khớp (mặc định tắt). */
+    public void setShowSkeleton(boolean show) {
+        if (showSkeleton == show) return;
+        showSkeleton = show;
+        invalidate();
+    }
+
     /** Cập nhật khung xương đã đổi sẵn sang toạ độ View (gọi trên main thread). */
     public void setSkeleton(@NonNull List<Bone> bones, @NonNull List<PointF> joints,
                             @NonNull List<PointF> warningJoints) {
@@ -128,11 +140,13 @@ public class PoseOverlayView extends View {
     protected void onDraw(@NonNull Canvas canvas) {
         super.onDraw(canvas);
         float density = getResources().getDisplayMetrics().density;
-        for (Bone b : bones) {
-            canvas.drawLine(b.from.x, b.from.y, b.to.x, b.to.y, bonePaint);
-        }
-        for (PointF p : joints) {
-            canvas.drawCircle(p.x, p.y, 5 * density, jointPaint);
+        if (showSkeleton) {
+            for (Bone b : bones) {
+                canvas.drawLine(b.from.x, b.from.y, b.to.x, b.to.y, bonePaint);
+            }
+            for (PointF p : joints) {
+                canvas.drawCircle(p.x, p.y, 5 * density, jointPaint);
+            }
         }
         for (PointF p : warningJoints) {
             canvas.drawCircle(p.x, p.y, 16 * density, warningPaint);

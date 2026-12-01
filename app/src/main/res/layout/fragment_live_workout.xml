@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Figma 30 "Tập với AI Camera" + 31 "Phát hiện sai tư thế" (Trưởng nhóm).
-    Lớp dưới: PreviewView (CameraX) + PoseOverlayView (khung xương ML Kit).
-    Lớp giữa: số rep, điểm tư thế, phản hồi từng rep, nhắc giọng nói, nút điều khiển.
+    Lớp dưới: PreviewView (CameraX) + PoseOverlayView (chỉ khoanh đỏ khớp sai khi lỗi tư thế).
+    Lớp giữa: số rep, điểm tư thế, phản hồi từng rep, icon loa khi AI đang nói, nút điều khiển.
+    Bản gọn: bỏ khung xương, bỏ chip góc khớp, bỏ thẻ chữ giọng nói (chỉ phát loa).
     Lớp trên cùng (ẩn sẵn): Tạm dừng (Figma 33) và Xác nhận kết thúc (Figma 34).
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -148,20 +149,6 @@
             app:trackThickness="5dp"
             tools:progress="80" />
 
-        <!-- Lần vừa rồi không được tính (Figma 31) -->
-        <TextView
-            android:id="@+id/chipNotCounted"
-            style="@style/Widget.AICoach.ChipDark"
-            android:layout_marginTop="@dimen/space_8"
-            android:backgroundTint="@color/state_error"
-            android:drawableStart="@drawable/ic_close_24"
-            android:text="@string/workout_rep_not_counted"
-            android:textSize="12sp"
-            android:visibility="gone"
-            app:drawableTint="@color/white"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/progressReps"
-            tools:visibility="visible" />
 
         <!-- Điểm tư thế hiện tại -->
         <LinearLayout
@@ -197,19 +184,6 @@
                 tools:text="Tư thế 92%" />
         </LinearLayout>
 
-        <!-- Góc khớp đang đo (về sau đặt đúng cạnh khớp gối) -->
-        <TextView
-            android:id="@+id/chipJointAngle"
-            style="@style/Widget.AICoach.ChipDark"
-            android:backgroundTint="@color/state_success"
-            android:textSize="12sp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.8"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.5"
-            tools:text="Góc gối 94°" />
 
         <!-- ===== Phản hồi từng rep: xanh = đúng, đỏ = sai ===== -->
         <TextView
@@ -224,17 +198,19 @@
             android:paddingBottom="@dimen/space_12"
             android:textSize="14sp"
             app:drawableTint="@color/white"
-            app:layout_constraintBottom_toTopOf="@id/voicePrompt"
+            app:layout_constraintBottom_toTopOf="@id/voiceIndicator"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             tools:text="Lần 12 – Đúng tư thế" />
 
+        <!-- Icon loa nhỏ: chỉ hiện (nhấp nháy) khi AI đang nói, không hiện chữ -->
         <include
-            android:id="@+id/voicePrompt"
-            layout="@layout/view_voice_prompt"
-            android:layout_width="0dp"
+            android:id="@+id/voiceIndicator"
+            layout="@layout/view_voice_indicator"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/space_20"
+            android:layout_marginBottom="@dimen/space_16"
+            android:visibility="invisible"
             app:layout_constraintBottom_toTopOf="@id/btnPause"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent" />
