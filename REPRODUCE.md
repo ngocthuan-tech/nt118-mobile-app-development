@@ -1,7 +1,5 @@
 # AI Coach — Hướng dẫn dựng lại hệ thống (Reproducibility)
 
-> Tài liệu này khớp **từng bước, từng lệnh** với video Reproducibility (folder `Video/Reproducibility`).
-> Mỗi khối lệnh ghi rõ chạy ở đâu: **🖥 MÁY THẦY** hay **☁️ MÁY CHỦ** (sau khi SSH). Chỉ cần copy cả khối và dán.
 
 | Thông tin | Giá trị |
 |---|---|
