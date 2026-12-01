@@ -1,5 +1,7 @@
 # AI Coach — Huấn luyện viên thể dục tại nhà với AI
 
+> **🔁 Giảng viên dựng lại hệ thống (Reproducibility):** làm theo [**REPRODUCE.md**](REPRODUCE.md) — 9 bước, copy–dán lệnh, khớp từng bước với video.
+
 Đồ án môn Lập trình ứng dụng di động Android (NT118) — Nhóm 8.
 
 App dùng camera điện thoại + ML Kit Pose Detection để **tự đếm số lần tập, phát hiện sai tư thế và nhắc bằng giọng nói tiếng Việt**, kèm giáo án, lịch sử, thống kê, thử thách và bảng xếp hạng với bạn bè.
