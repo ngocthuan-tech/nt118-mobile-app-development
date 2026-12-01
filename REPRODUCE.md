@@ -28,7 +28,7 @@ Others/
 
 ## Bước 1. SSH vào máy chủ
 
-**🖥 MÁY THẦY** — mở terminal (PowerShell / Terminal) **ngay trong thư mục `Others`**, rồi chạy:
+mở terminal (PowerShell / Terminal) **ngay trong thư mục `Others`**, rồi chạy:
 
 ```bash
 ssh giangvien@aicoach-r15.koreacentral.cloudapp.azure.com
@@ -196,19 +196,7 @@ cd ~/aicoach/backend && bash scripts/verify.sh
 
 ---
 
-## Dành cho nhóm: chuẩn bị trước khi nộp (làm 1 lần, đúng thứ tự)
 
-1. Merge code, gắn tag rồi push: `git tag v1.0-final && git push origin v1.0-final`.
-2. Trên máy ảo (user `azureuser`): `cd ~/nt118-mobile-app-development && git pull`, rồi
-   `sudo bash backend/scripts/setup-teacher-access.sh` → tạo user `giangvien`, fail2ban, swap, khoá phiên bản Docker,
-   thư mục chứng chỉ. Lưu mật khẩu in ra vào `Others/ssh_giangvien.txt`.
-3. Azure Portal → `vm-aicoach` → **Networking** → luật cổng **22** → Source = **Any** → Save.
-4. **Sao lưu dữ liệu thật TRƯỚC khi tập dượt** (bước 3 sẽ xoá database):
-   `cd ~/nt118-mobile-app-development/backend && bash scripts/backup-db.sh` rồi tải `~/aicoach_db.sql` về `Others/database/`,
-   chép `.env` hiện tại về `Others/config/.env` (đặt `SEED_DEMO=false`).
-5. Đăng nhập bằng `giangvien`, làm bước 1 → 9 ở trên (lần đầu chưa có `~/aicoach` nên bước 2–3 báo lỗi thư mục — bình thường).
-   Tập ít nhất **2 lần** liền đều đạt thì mới quay video. Quay đúng bước 1 → 9, không thêm/bớt lệnh.
-6. Quay video xong: `cd ~/aicoach/backend && bash scripts/backup-db.sh` lần cuối → thay `Others/database/aicoach_db.sql`;
    chép file `REPRODUCE.md` này vào `Others/`.
 7. Từ lúc quay video tới khi có điểm: không stop VM, không sửa luật cổng 22, không đổi mật khẩu `giangvien`,
    không xoá/sửa tag, không deploy code mới lên máy chủ. Nếu bắt buộc phải sửa code: tag mới + backup mới + quay lại video.
