@@ -1,9 +1,22 @@
 # Chạy trên máy ảo Azure:  cd backend && docker compose up -d --build
 # Cần file .env cùng thư mục (copy từ .env.example rồi điền).
+# Dựng lại từ đầu / kiểm tra hệ thống: xem REPRODUCE.md ở thư mục gốc repo.
+
+# Tên project cố định: clone repo vào thư mục nào thì container/volume vẫn mang tên backend-*
+name: backend
+
+# Giới hạn log mỗi container (3 file × 10 MB) để ổ đĩa máy ảo không đầy dần theo thời gian
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *default-logging
     environment:
       POSTGRES_DB: aicoach
       POSTGRES_USER: aicoach
@@ -20,6 +33,7 @@ services:
   api:
     build: .
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       db:
         condition: service_healthy
@@ -28,7 +42,7 @@ services:
       DB_USER: aicoach
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Thieu JWT_SECRET trong file .env}
-      SEED_DEMO: ${SEED_DEMO:-true}
+      SEED_DEMO: ${SEED_DEMO:-false}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
@@ -43,12 +57,14 @@ services:
   admin-web:
     build: ../admin-web
     restart: "no"
+    logging: *default-logging
     volumes:
       - admin_static:/srv/admin
 
   caddy:
     image: caddy:2
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       api:
         condition: service_started
@@ -62,11 +78,11 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - admin_static:/srv/admin:ro
-      - caddy_data:/data
-      - caddy_config:/config
+      # Chứng chỉ HTTPS lưu NGOÀI thư mục code và ngoài volume Docker: xoá repo hay "docker compose down -v"
+      # vẫn giữ chứng chỉ → không phải xin lại Let's Encrypt (giới hạn 5 lần/tuần cho một tên miền)
+      - /var/lib/aicoach/caddy/data:/data
+      - /var/lib/aicoach/caddy/config:/config
 
 volumes:
   pgdata:
   admin_static:
-  caddy_data:
-  caddy_config:

@@ -1,0 +1,2 @@
+# Script chạy trên máy ảo Linux: luôn giữ xuống dòng kiểu LF (tránh lỗi "bad interpreter" khi sửa trên Windows)
+*.sh text eol=lf

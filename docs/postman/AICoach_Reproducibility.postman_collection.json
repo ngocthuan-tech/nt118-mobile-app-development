@@ -1,0 +1,240 @@
+{
+  "info": {
+    "name": "AI Coach — Kiểm tra sau khi dựng lại",
+    "description": "Gọi lần lượt 1 → 5 (Send từ trên xuống) hoặc chạy cả thư mục bằng Collection Runner.\n\n- Không cần chọn environment: địa chỉ server nằm ở biến baseUrl của collection.\n- Mỗi lần chạy, bước 2 tự tạo email MỚI (theo thời gian) nên gọi lại bao nhiêu lần cũng không bị trùng.\n- Bước 3 tự lưu token, bước 4 tự dùng token đó.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://aicoach-r15.koreacentral.cloudapp.azure.com/api/v1"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": "Test1234"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health — server và database",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const d = pm.response.json().data;",
+              "pm.test('Server UP', () => pm.expect(d.status).to.eql('UP'));",
+              "pm.test('Database UP', () => pm.expect(d.database).to.eql('UP'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "Không cần đăng nhập. Mong đợi 200, data.status = UP, data.database = UP.",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "2. Đăng ký tài khoản mới",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Email mới mỗi lần chạy → không bao giờ bị lỗi 'email đã tồn tại'",
+              "pm.collectionVariables.set('email', 'postman.' + Date.now() + '@example.com');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const d = pm.response.json().data;",
+              "pm.test('Có accessToken', () => pm.expect(d.accessToken).to.be.a('string').and.not.empty);",
+              "pm.test('Email khớp', () => pm.expect(d.user.email).to.eql(pm.collectionVariables.get('email')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "register"
+          ]
+        },
+        "description": "Email được tạo tự động theo thời gian (xem tab Pre-request Script). Mong đợi 201 và có accessToken.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"displayName\": \"Postman Test\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "3. Đăng nhập (tự lưu token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const d = pm.response.json().data;",
+              "pm.test('Có accessToken', () => pm.expect(d.accessToken).to.be.a('string').and.not.empty);",
+              "pm.collectionVariables.set('token', d.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "description": "Đăng nhập bằng tài khoản vừa tạo ở bước 2. Mong đợi 200; token được lưu vào biến {{token}}.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "4. Trang chủ (có token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/home",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "home"
+          ]
+        },
+        "description": "Gửi kèm Authorization: Bearer {{token}}. Mong đợi 200 (bài tập hôm nay + chuỗi ngày tập).",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Trang chủ KHÔNG có token → 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401 (bị từ chối đúng)', () => pm.response.to.have.status(401));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/home",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "home"
+          ]
+        },
+        "description": "Kiểm tra bảo mật: gọi API cần đăng nhập mà không có token phải bị từ chối (401).",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    }
+  ]
+}
