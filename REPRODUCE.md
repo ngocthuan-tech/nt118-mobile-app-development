@@ -9,7 +9,7 @@
 | Hệ thống | Docker Compose: `db` (PostgreSQL 16) · `api` (Spring Boot 3) · `admin-web` (React) · `caddy` (HTTPS) |
 | Thời gian | Khoảng 15–25 phút, phần lớn là chờ build ở bước 7 |
 
-**Máy thầy cần:** `ssh` và `scp` (có sẵn trong PowerShell Windows 10/11, Terminal macOS/Linux), Postman.
+**Máy thầy cần:** `ssh` và `scp` (có sẵn trong PowerShell Windows 10/11, Terminal macOS/Linux) và trình duyệt web.
 
 **Thư mục `Others` trong file nộp:**
 
@@ -20,8 +20,7 @@ Others/
 ├── ssh_giangvien.txt          ← user + mật khẩu SSH
 ├── tai_khoan_admin.txt        ← tài khoản web admin
 ├── config/.env                ← cấu hình thật (mật khẩu DB, khoá JWT, email) — KHÔNG có trên GitHub
-├── database/aicoach_db.sql    ← bản sao lưu database, khớp với tag v1.0-final
-└── postman/AICoach_Reproducibility.postman_collection.json
+└── database/aicoach_db.sql    ← bản sao lưu database, khớp với tag v1.0-final
 ```
 
 ---
@@ -130,26 +129,12 @@ Script tự chờ API khởi động (tối đa 3 phút) rồi kiểm tra contai
 HTTPS, web admin, Swagger và bảo mật JWT.
 **Kết quả đúng:** tất cả `[ OK ]` và dòng **`==> HỆ THỐNG ĐÃ SẴN SÀNG`**.
 
-## Bước 9. Gọi API bằng Postman
+## Thầy kiểm tra thêm trên trình duyệt
 
 **🖥 MÁY THẦY**
 
-1. Postman → **Import** → chọn `Others/postman/AICoach_Reproducibility.postman_collection.json`
-   (cũng có trong repo: `docs/postman/`). **Không cần chọn environment** — địa chỉ máy chủ đã nằm sẵn trong collection.
-2. Mở collection **AI Coach — Kiểm tra sau khi dựng lại**, bấm **Send** lần lượt từ 1 đến 5
-   (hoặc chuột phải collection → **Run collection** → **Run**):
-
-| # | Request | Kết quả đúng |
-|---|---|---|
-| 1 | Health | 200 — server và database `UP` |
-| 2 | Đăng ký tài khoản mới | 201 — email tự tạo mới mỗi lần, gọi lại bao nhiêu lần cũng được |
-| 3 | Đăng nhập | 200 — token tự lưu cho request 4 |
-| 4 | Trang chủ (có token) | 200 |
-| 5 | Trang chủ KHÔNG có token | **401** — bảo mật hoạt động đúng |
-
-Xem thêm (không bắt buộc):
-- Swagger: https://aicoach-r15.koreacentral.cloudapp.azure.com/swagger-ui.html
-- Web admin: https://aicoach-r15.koreacentral.cloudapp.azure.com/admin/ (tài khoản trong `tai_khoan_admin.txt`)
+- **Swagger** (xem và gọi thử toàn bộ API): https://aicoach-r15.koreacentral.cloudapp.azure.com/swagger-ui.html
+- **Web admin** (thống kê, quản lý dữ liệu): https://aicoach-r15.koreacentral.cloudapp.azure.com/admin/ — tài khoản trong `Others/tai_khoan_admin.txt`
 
 ---
 
