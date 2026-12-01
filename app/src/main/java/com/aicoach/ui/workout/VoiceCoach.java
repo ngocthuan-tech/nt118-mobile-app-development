@@ -2,7 +2,10 @@ package com.aicoach.ui.workout;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.util.Log;
 
@@ -23,6 +26,7 @@ import java.util.Set;
  *  - Lời nhắc lỗi (urgent) cắt ngang câu đang đọc để người tập nghe ngay.
  *  - Đếm số thì không cắt ngang lời nhắc lỗi đang đọc.
  *  - Máy không có giọng tiếng Việt → báo 1 lần qua onUnavailable, app vẫn chạy bình thường (chỉ hiện chữ).
+ *  - Báo "đang nói / nói xong" qua {@link SpeakingListener} (trên main thread) để màn tập hiện icon loa.
  */
 public final class VoiceCoach implements TextToSpeech.OnInitListener {
 
@@ -37,13 +41,23 @@ public final class VoiceCoach implements TextToSpeech.OnInitListener {
         }
     }
 
+    /** Nhận tín hiệu bắt đầu / dừng phát tiếng (gọi trên main thread). */
+    public interface SpeakingListener {
+        void onSpeakingChanged(boolean speaking);
+    }
+
     private static final String TAG = "VoiceCoach";
     private static final Locale VIETNAMESE = new Locale("vi", "VN");
 
     private final TextToSpeech tts;
     private final VoicePreferences prefs;
     @Nullable private final Runnable onUnavailable;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    @Nullable private SpeakingListener speakingListener;
+    /** Câu đang phát (để bỏ qua tín hiệu "xong" của câu cũ bị câu mới cắt ngang). */
+    @Nullable private volatile String currentUtterance;
     private boolean ready;
+    private boolean unavailable;
     private boolean muted;
     private boolean lastWasUrgent;
     private long lastUrgentEndGuessMs;
@@ -63,16 +77,40 @@ public final class VoiceCoach implements TextToSpeech.OnInitListener {
     public void onInit(int status) {
         if (status != TextToSpeech.SUCCESS) {
             Log.w(TAG, "Không khởi tạo được TextToSpeech: " + status);
+            unavailable = true;
             if (onUnavailable != null) onUnavailable.run();
             return;
         }
         int result = tts.setLanguage(VIETNAMESE);
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
             Log.w(TAG, "Máy chưa có giọng đọc tiếng Việt");
+            unavailable = true;
             if (onUnavailable != null) onUnavailable.run();
             return;
         }
         applyChosenVoice();
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override
+            public void onStart(String id) {
+                currentUtterance = id;
+                notifySpeaking(true);
+            }
+
+            @Override
+            public void onDone(String id) {
+                finished(id);
+            }
+
+            @Override
+            public void onError(String id) {
+                finished(id);
+            }
+
+            @Override
+            public void onStop(String id, boolean interrupted) {
+                finished(id);
+            }
+        });
         ready = true;
         if (pending != null) {
             say(pending, true, pendingKind == null ? Kind.INFO : pendingKind);
@@ -97,6 +135,29 @@ public final class VoiceCoach implements TextToSpeech.OnInitListener {
         } catch (RuntimeException e) {
             Log.w(TAG, "Không đổi được giọng đã chọn, dùng giọng mặc định", e);
         }
+    }
+
+    private void finished(String id) {
+        // Câu cũ bị câu mới cắt ngang (QUEUE_FLUSH) thì câu mới vẫn đang nói → không tắt icon
+        if (id != null && id.equals(currentUtterance)) {
+            currentUtterance = null;
+            notifySpeaking(false);
+        }
+    }
+
+    private void notifySpeaking(boolean speaking) {
+        main.post(() -> {
+            if (speakingListener != null) speakingListener.onSpeakingChanged(speaking);
+        });
+    }
+
+    public void setSpeakingListener(@Nullable SpeakingListener listener) {
+        this.speakingListener = listener;
+    }
+
+    /** Có phát được tiếng không (không tắt tiếng và máy có giọng tiếng Việt). */
+    public boolean canSpeak() {
+        return !muted && !unavailable;
     }
 
     /** Câu thông tin (luôn đọc nếu không tắt tiếng). */
@@ -152,6 +213,8 @@ public final class VoiceCoach implements TextToSpeech.OnInitListener {
 
     /** Gọi khi rời màn hình để giải phóng bộ đọc. */
     public void shutdown() {
+        speakingListener = null;
+        main.removeCallbacksAndMessages(null);
         tts.stop();
         tts.shutdown();
     }

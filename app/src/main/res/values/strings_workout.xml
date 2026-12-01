@@ -51,6 +51,7 @@
     <string name="workout_rep_feedback_good">Lần %1$d – Đúng tư thế</string>
     <string name="workout_rep_not_counted">Lần này không được tính</string>
     <string name="workout_form_error">Sai tư thế – %1$s</string>
+    <string name="workout_form_error_not_counted">Sai tư thế – %1$s · Không tính</string>
     <string name="workout_voice_label">Đang nhắc bằng giọng nói</string>
     <string name="workout_sound">Bật/tắt giọng nói</string>
     <string name="workout_pause">Tạm dừng</string>

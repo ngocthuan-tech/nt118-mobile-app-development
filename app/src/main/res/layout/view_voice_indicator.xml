@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Biểu tượng "AI đang nói" gọn trên màn tập: icon loa + 3 vạch sóng nhấp nháy.
+    Chỉ hiện trong lúc giọng nói đang phát (không hiện chữ câu nói). Màu đổi theo ngữ cảnh bằng code:
+    cyan (hướng dẫn), vàng (nhắc / khen), đỏ (sai tư thế).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_chip_dark"
+    android:contentDescription="@string/workout_voice_label"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/space_12"
+    android:paddingTop="@dimen/space_8"
+    android:paddingEnd="@dimen/space_12"
+    android:paddingBottom="@dimen/space_8">
+
+    <ImageView
+        android:id="@+id/ivVoiceIcon"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_volume_24"
+        app:tint="@color/state_warning" />
+
+    <LinearLayout
+        android:id="@+id/voiceWave"
+        android:layout_width="wrap_content"
+        android:layout_height="14dp"
+        android:layout_marginStart="@dimen/space_4"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View style="@style/Widget.AICoach.VoiceBar" android:layout_height="8dp" />
+        <View style="@style/Widget.AICoach.VoiceBar" android:layout_height="14dp" />
+        <View style="@style/Widget.AICoach.VoiceBar" android:layout_height="10dp" />
+    </LinearLayout>
+</LinearLayout>
