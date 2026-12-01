@@ -21,7 +21,7 @@ App dùng camera điện thoại + ML Kit Pose Detection để **tự đếm s�
 1. Android Studio → **File → New → Project from Version Control** → dán link repo này.
 2. Chuyển sang nhánh `develop` (góc trên bên trái, chỗ tên nhánh).
 3. Bấm **Sync Now** rồi **Run**. App gọi thẳng backend trên Azure, không cần file cấu hình riêng.
-4. Đăng nhập thử bằng tài khoản demo `demo@aicoach.vn` / `Demo1234`. Xem toàn bộ API: [Swagger](https://aicoach-r15.koreacentral.cloudapp.azure.com/swagger-ui.html).
+4. Đăng ký một tài khoản rồi đăng nhập thử (tài khoản demo `demo@aicoach.vn` / `Demo1234` chỉ có khi server bật `SEED_DEMO=true`). Xem toàn bộ API: [Swagger](https://aicoach-r15.koreacentral.cloudapp.azure.com/swagger-ui.html).
 
 ## Cấu trúc thư mục
 

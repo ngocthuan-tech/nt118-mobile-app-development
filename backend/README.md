@@ -4,7 +4,8 @@ REST API cho app AI Coach — Spring Boot 3 (Java 17), PostgreSQL, JWT, Swagger.
 
 - **Swagger:** `https://aicoach-r15.koreacentral.cloudapp.azure.com/swagger-ui.html`
 - **Base URL cho app:** `https://aicoach-r15.koreacentral.cloudapp.azure.com/api/v1/`
-- **Tài khoản demo:** `demo@aicoach.vn` / `Demo1234` (có sẵn giáo án và 8 buổi tập)
+- **Tài khoản demo:** `demo@aicoach.vn` / `Demo1234` — chỉ được tạo khi `SEED_DEMO=true` (chạy thử ở máy cá nhân). Máy chủ thật để `false`: chỉ giữ dữ liệu thật.
+- **Dựng lại từ đầu / kiểm tra hệ thống (Reproducibility):** xem [`REPRODUCE.md`](../REPRODUCE.md) — script trong `scripts/`: `verify.sh`, `backup-db.sh`, `restore-db.sh`, `setup-teacher-access.sh`
 
 ## Kiến trúc
 
