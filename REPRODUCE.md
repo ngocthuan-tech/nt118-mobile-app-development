@@ -196,7 +196,3 @@ cd ~/aicoach/backend && bash scripts/verify.sh
 
 ---
 
-
-   chép file `REPRODUCE.md` này vào `Others/`.
-7. Từ lúc quay video tới khi có điểm: không stop VM, không sửa luật cổng 22, không đổi mật khẩu `giangvien`,
-   không xoá/sửa tag, không deploy code mới lên máy chủ. Nếu bắt buộc phải sửa code: tag mới + backup mới + quay lại video.
