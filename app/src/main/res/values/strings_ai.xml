@@ -30,6 +30,8 @@
 
     <!-- Kiểm tra sẵn sàng -->
     <string name="ai_readiness_auto">Giữ nguyên – tự bắt đầu sau 2 giây</string>
+    <string name="ai_readiness_waiting">Đạt đủ 3 mục là tự vào tập – không cần bấm nút</string>
+    <string name="ai_readiness_hold">Giữ nguyên… vào tập sau %1$d giây</string>
     <string name="ai_orient_front_ok">Đã đứng chính diện với camera</string>
     <string name="ai_orient_front_warn">Nên quay chính diện với camera</string>
     <string name="ai_orient_side_ok">Đã quay nghiêng người với camera</string>

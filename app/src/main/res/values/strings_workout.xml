@@ -30,7 +30,6 @@
     <string name="workout_check_orientation">Hướng đứng</string>
     <string name="workout_check_orientation_ok">Đứng nghiêng 45° so với camera</string>
     <string name="workout_check_orientation_wait">Đang chờ phát hiện người…</string>
-    <string name="workout_start">BẮT ĐẦU\nTẬP</string>
     <string name="workout_back">Quay lại</string>
     <string name="workout_retry">Kiểm tra lại</string>
 

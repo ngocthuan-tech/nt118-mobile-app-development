@@ -173,7 +173,7 @@
             android:paddingTop="@dimen/space_4"
             android:paddingEnd="@dimen/space_12"
             android:paddingBottom="@dimen/space_4"
-            app:layout_constraintBottom_toTopOf="@id/btnStart"
+            app:layout_constraintBottom_toTopOf="@id/boxAutoStart"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
@@ -190,43 +190,44 @@
                 layout="@layout/view_check_row" />
         </LinearLayout>
 
-        <!-- ===== Nút tròn BẮT ĐẦU TẬP ===== -->
-        <FrameLayout
-            android:id="@+id/btnStart"
-            android:layout_width="@dimen/readiness_start_button_size"
-            android:layout_height="@dimen/readiness_start_button_size"
-            android:background="@drawable/bg_start_button"
-            android:clickable="true"
-            android:contentDescription="@string/workout_start"
-            android:focusable="true"
+        <!-- ===== Tự vào tập: KHÔNG có nút bấm =====
+             Người tập đứng xa 2–3 m, đủ 3 mục xanh giữ liên tục 2 giây là tự sang đếm ngược.
+             Thanh tiến độ to để nhìn thấy từ xa. -->
+        <LinearLayout
+            android:id="@+id/boxAutoStart"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card_dark"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/space_16"
+            android:paddingTop="@dimen/space_12"
+            android:paddingEnd="@dimen/space_16"
+            android:paddingBottom="@dimen/space_12"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
-            <LinearLayout
-                android:layout_width="wrap_content"
+            <TextView
+                android:id="@+id/tvAutoStart"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
                 android:gravity="center"
-                android:orientation="vertical">
+                android:text="@string/ai_readiness_waiting"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
-                <ImageView
-                    android:layout_width="@dimen/icon_size"
-                    android:layout_height="@dimen/icon_size"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_play_24"
-                    app:tint="@color/white" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:text="@string/workout_start"
-                    android:textColor="@color/white"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </FrameLayout>
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/progressAutoStart"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:max="100"
+                app:indicatorColor="@color/state_success"
+                app:trackColor="@color/white_10"
+                app:trackCornerRadius="4dp"
+                app:trackThickness="8dp" />
+        </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </FrameLayout>
