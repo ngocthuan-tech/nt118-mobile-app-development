@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="achievement_title">Hành trình danh hiệu</string>
+    <string name="achievement_account_rank">Hạng tài khoản</string>
+    <string name="achievement_total">%1$s EXP tổng</string>
+    <string name="achievement_next">Còn %1$s EXP để đạt %2$s</string>
+    <string name="achievement_max">Đã đạt bậc cao nhất · Tiếp tục hành trình của bạn!</string>
+    <string name="achievement_threshold">Từ %1$s EXP</string>
+    <string name="achievement_current">Hiện tại</string>
+    <string name="achievement_unlocked">Đã mở</string>
+    <string name="achievement_locked">Chưa mở</string>
+    <string name="achievement_rank_title">Huy hiệu bài tập</string>
+    <string name="achievement_rank_caption">Đạt 5.000 EXP ở một bài để mở huy hiệu Master của bài đó.</string>
+    <string name="achievement_rank_rules">Xem 6 mốc rank</string>
+    <string name="achievement_master_badge">Master %1$s</string>
+    <string name="achievement_badge_progress">%1$s / %2$s EXP</string>
+    <string name="achievement_rank_unavailable">Chưa tải được huy hiệu bài tập. Kiểm tra kết nối và thử lại. Nếu vẫn lỗi, tính năng có thể chưa được cập nhật trên máy chủ.</string>
+    <string name="achievement_stale">Đang hiển thị lần tải thành công trước. Hãy làm mới để cập nhật EXP.</string>
+    <string name="achievement_invalid">Dữ liệu danh hiệu chưa đầy đủ. Vui lòng thử lại.</string>
+    <string name="achievement_empty">Chưa có bài tập trong thư viện.</string>
+    <string name="achievement_explanation">EXP được cộng sau khi lưu buổi tập thành công.</string>
+    <string name="achievement_rules_body">Hạng tài khoản tăng theo tổng EXP của tất cả bài tập.</string>
+    <string name="achievement_profile_rank">Hạng: %1$s</string>
+    <string name="achievement_close">Đã hiểu</string>
+</resources>

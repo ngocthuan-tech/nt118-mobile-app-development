@@ -4,7 +4,11 @@
     Mỗi module có graph riêng để 3 người không đụng file của nhau:
       nav_auth, nav_main  -> Thành viên A
       nav_workout         -> Trưởng nhóm
-      nav_social          -> Thành viên B
+      nav_social          -> Thành viên B (tab Tiến độ)
+      nav_challenge       -> Thành viên B (tab Thử thách)
+      nav_profile         -> Thành viên B (hồ sơ, cài đặt, huy hiệu)
+      nav_notifications   -> Thành viên B (thông báo)
+    Điều hướng sang module người khác: chỉ dùng global action ở cuối file (trỏ tới id của graph).
     Màn bắt đầu là Trang chủ (nav_main) để thanh 5 tab hoạt động đúng.
 -->
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
@@ -16,6 +20,9 @@
     <include app:graph="@navigation/nav_auth" />
     <include app:graph="@navigation/nav_workout" />
     <include app:graph="@navigation/nav_social" />
+    <include app:graph="@navigation/nav_challenge" />
+    <include app:graph="@navigation/nav_profile" />
+    <include app:graph="@navigation/nav_notifications" />
 
     <!-- Chưa đăng nhập: sang luồng đăng nhập, bỏ Trang chủ khỏi back stack -->
     <action
@@ -31,13 +38,38 @@
         app:popUpTo="@id/nav_auth"
         app:popUpToInclusive="true" />
 
-    <!-- HỢP ĐỒNG: mọi nút "Bắt đầu tập" (Trang chủ, Chi tiết bài tập, Kế hoạch, Lịch sử) gọi action này kèm exerciseId -->
+    <!-- Avatar ở Trang chủ (A) mở Hồ sơ (B) -->
+    <action
+        android:id="@+id/action_global_to_profile"
+        app:destination="@id/nav_profile" />
+
+    <!-- Chuông ở Trang chủ (A) mở Thông báo (B) -->
+    <action
+        android:id="@+id/action_global_to_notifications"
+        app:destination="@id/nav_notifications" />
+
+    <!-- HỢP ĐỒNG: mọi nút "Bắt đầu tập" (Trang chủ, Chi tiết bài tập, Kế hoạch, Lịch sử) gọi action này kèm exerciseId.
+         Tập theo giáo án thì gọi qua WorkoutLauncher: thêm queue (các bài còn lại của buổi), planId, planDay. -->
     <action
         android:id="@+id/action_global_to_readiness"
         app:destination="@id/nav_workout">
         <argument
             android:name="exerciseId"
             app:argType="string" />
+        <argument
+            android:name="queue"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+        <argument
+            android:name="planId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+        <argument
+            android:name="planDay"
+            android:defaultValue="-1"
+            app:argType="integer" />
     </action>
 
 </navigation>
