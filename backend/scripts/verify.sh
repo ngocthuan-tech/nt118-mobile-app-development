@@ -307,7 +307,7 @@ if [ "$FAIL" -eq 0 ]; then
         echo "      API        : https://$DOMAIN/api/v1/"
         echo "      Swagger    : https://$DOMAIN/swagger-ui.html"
         echo "      Web admin  : https://$DOMAIN/admin/"
-        echo "      Tiếp theo  : mở Postman, import file trong Others/postman và gọi thử API"
+        echo "      Tiếp theo  : mở Swagger hoặc web admin trên trình duyệt để kiểm tra"
     fi
     echo "${BOLD}=============================================================${RESET}"
     exit 0
