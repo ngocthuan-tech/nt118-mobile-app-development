@@ -276,8 +276,13 @@ fi
 # -----------------------------------------------------------------------------
 step "[6/6] An toàn và tài nguyên máy ảo"
 # -----------------------------------------------------------------------------
-if docker compose port db 5432 >/dev/null 2>&1 && [ -n "$(docker compose port db 5432 2>/dev/null)" ]; then
-    warn "Cổng PostgreSQL 5432 đang mở ra ngoài container" "Theo thiết kế chỉ api được nói chuyện với db"
+# "docker port" chỉ liệt kê cổng THẬT SỰ được mở ra máy chủ (dạng 5432/tcp -> 0.0.0.0:5432).
+# Cổng chỉ "expose" nội bộ trong mạng Docker (5432/tcp, không có ->) thì không hiện → đúng thiết kế.
+db_cid=$(docker compose ps -q db 2>/dev/null | head -n 1)
+db_pub=""
+[ -n "$db_cid" ] && db_pub=$(docker port "$db_cid" 2>/dev/null | grep -E '^5432/' || true)
+if [ -n "$db_pub" ]; then
+    warn "Cổng PostgreSQL đang mở ra ngoài máy chủ: $db_pub" "Theo thiết kế chỉ api được nói chuyện với db"
 else
     ok "Database không mở cổng ra Internet (chỉ container api truy cập được)"
 fi
