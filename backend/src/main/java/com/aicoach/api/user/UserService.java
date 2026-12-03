@@ -37,6 +37,12 @@ public class UserService {
                 .orElseThrow(() -> ApiException.unauthorized("Phiên đăng nhập không hợp lệ hoặc đã hết hạn"));
     }
 
+    /** Như {@link #require} nhưng khoá dòng tới hết giao dịch — dùng khi sắp cộng XP / streak. */
+    public UserAccount requireLocked(String userId) {
+        return users.lockForProgress(userId)
+                .orElseThrow(() -> ApiException.unauthorized("Phiên đăng nhập không hợp lệ hoặc đã hết hạn"));
+    }
+
     @Transactional(readOnly = true)
     public UserDto getMe(String userId) {
         return toDto(require(userId));

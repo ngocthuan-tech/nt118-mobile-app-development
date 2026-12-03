@@ -6,6 +6,7 @@ import com.aicoach.api.exercise.ExerciseRepository;
 import com.aicoach.api.plan.Plan;
 import com.aicoach.api.plan.PlanRepository;
 import com.aicoach.api.progress.ProgressService;
+import com.aicoach.api.social.ChallengeRewardService;
 import com.aicoach.api.user.UserAccount;
 import com.aicoach.api.user.UserService;
 import jakarta.validation.constraints.Max;
@@ -71,21 +72,25 @@ public class SessionService {
     private final PlanRepository plans;
     private final UserService userService;
     private final ProgressService progress;
+    private final ChallengeRewardService challengeRewards;
     private final Clock clock;
 
     public SessionService(WorkoutSessionRepository sessions, ExerciseRepository exercises, PlanRepository plans,
-                          UserService userService, ProgressService progress, Clock clock) {
+                          UserService userService, ProgressService progress,
+                          ChallengeRewardService challengeRewards, Clock clock) {
         this.sessions = sessions;
         this.exercises = exercises;
         this.plans = plans;
         this.userService = userService;
         this.progress = progress;
+        this.challengeRewards = challengeRewards;
         this.clock = clock;
     }
 
     @Transactional
     public SessionDto create(String userId, CreateSessionRequest req) {
-        UserAccount user = userService.require(userId);
+        // Khoá dòng user: hai buổi tập của cùng một người gửi đồng thời được xử lý lần lượt
+        UserAccount user = userService.requireLocked(userId);
         Exercise ex = exercises.findById(req.exerciseId())
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy bài tập"));
         if (req.correctReps() > req.totalReps()) {
@@ -134,6 +139,8 @@ public class SessionService {
         sessions.save(s);
 
         progress.applySession(user, startedAt, req.totalReps(), req.correctReps());
+        // Buổi này có thể vừa làm đủ ngày cuối của một thử thách → thưởng XP (cùng giao dịch, chỉ 1 lần)
+        challengeRewards.rewardCompleted(user, ex.getId(), startedAt);
         return toDto(s);
     }
 
