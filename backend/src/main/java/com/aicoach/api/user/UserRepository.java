@@ -36,7 +36,7 @@ public interface UserRepository extends JpaRepository<UserAccount, String> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from UserAccount u where u.id = :id")
-    Optional<UserAccount> lockForPasswordChange(@Param("id") String id);
+    Optional<UserAccount> lockForUpdate(@Param("id") String id);
 
     @Modifying(flushAutomatically = true)
     @Query("update UserAccount u set u.sessionVersion = u.sessionVersion + 1 where u.id = :id")

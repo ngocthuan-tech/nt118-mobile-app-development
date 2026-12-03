@@ -56,6 +56,7 @@ public class ChallengeService {
     static final int CODE_LENGTH = 6;
     private static final String CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
+    private final ChallengeRewardService rewards;
     private final ChallengeRepository challenges;
     private final ChallengeMemberRepository members;
     private final ChallengeInviteRepository invites;
@@ -68,10 +69,11 @@ public class ChallengeService {
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    public ChallengeService(ChallengeRepository challenges, ChallengeMemberRepository members,
+    public ChallengeService(ChallengeRewardService rewards, ChallengeRepository challenges, ChallengeMemberRepository members,
                             ChallengeInviteRepository invites, NotificationService notifications,
                             FriendService friends, UserRepository users, ExerciseRepository exercises,
                             WorkoutSessionRepository sessions, ProgressService progress, Clock clock) {
+        this.rewards = rewards;
         this.challenges = challenges;
         this.members = members;
         this.invites = invites;
@@ -140,7 +142,7 @@ public class ChallengeService {
         c.setInviteCode(newInviteCode());
         c.setCreatorId(userId);
         challenges.save(c);
-        members.save(new ChallengeMember(c.getId(), userId));
+        addMember(c, userId);
         return toDto(c, userId, today);
     }
 
@@ -233,7 +235,7 @@ public class ChallengeService {
         if (isEnded(c, today)) throw ApiException.badRequest("Thử thách đã kết thúc");
         if (!members.existsByChallengeIdAndUserId(c.getId(), userId)) {
             requireRoomForAnother(userId);
-            members.save(new ChallengeMember(c.getId(), userId));
+            addMember(c, userId);
             friends.befriend(userId, c.getCreatorId());
             invites.findByChallengeIdAndInviteeId(c.getId(), userId)
                     .filter(ChallengeInvite::isPending)
@@ -268,7 +270,7 @@ public class ChallengeService {
                 if (isEnded(c, today())) throw ApiException.badRequest("Thử thách đã kết thúc");
                 if (!members.existsByChallengeIdAndUserId(c.getId(), userId)) {
                     requireRoomForAnother(userId);
-                    members.save(new ChallengeMember(c.getId(), userId));
+                    addMember(c, userId);
                 }
                 friends.befriend(userId, inv.getInviterId());
                 inv.respond(true);
@@ -347,6 +349,12 @@ public class ChallengeService {
             throw ApiException.badRequest("Bạn đang tham gia tối đa " + MAX_OPEN_CHALLENGES
                     + " thử thách chưa kết thúc");
         }
+    }
+
+    private void addMember(Challenge c, String userId) {
+        UserAccount user = users.lockForUpdate(userId).orElseThrow();
+        ChallengeMember member = members.save(new ChallengeMember(c.getId(), userId));
+        rewards.awardIfComplete(user, member, c);
     }
 
     private Set<String> memberIds(String challengeId) {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Figma 40 Thử thách & Bảng xếp hạng (tab "Thử thách") — Thành viên B.
-    Dữ liệu thật từ API: GET /challenges (thẻ + tiến độ hôm nay), GET /social/leaderboard (bục + rvLeaderboard).
+    Dữ liệu thật từ API: GET /challenges (thẻ + tiến độ hôm nay), members (bục + rvLeaderboard).
     "+ Tạo" → 41; chạm thẻ → chọn thử thách khác / nhập mã mời; "Mời thêm bạn" → 42.
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
@@ -184,31 +184,18 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/social_ranking_demo"
+            android:text="@string/social_ranking_title"
             android:padding="@dimen/space_8"
             android:textAppearance="@style/TextAppearance.AICoach.Caption" />
-        <LinearLayout
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/challengeTabs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_16"
-            android:background="@drawable/bg_survey_segment"
-            android:orientation="horizontal"
-            android:padding="@dimen/space_4">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnFriends"
-                style="@style/Widget.AICoach.Segment"
-                android:checked="true"
-                android:text="@string/social_tab_friends" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnNational"
-                style="@style/Widget.AICoach.Segment"
-                android:text="@string/social_tab_national" />
-        </LinearLayout>
+            app:tabMode="scrollable" />
 
         <!-- Bục top 3: hạng 2 · hạng 1 (cao nhất, có vương miện) · hạng 3 -->
         <LinearLayout
+            android:id="@+id/podium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_16"

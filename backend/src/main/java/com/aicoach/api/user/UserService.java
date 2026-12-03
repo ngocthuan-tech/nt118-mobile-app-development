@@ -79,7 +79,7 @@ public class UserService {
 
     @Transactional
     public void changePassword(String userId, ChangePasswordRequest req) {
-        UserAccount u = users.lockForPasswordChange(userId)
+        UserAccount u = users.lockForUpdate(userId)
                 .orElseThrow(() -> ApiException.unauthorized("Phiên đăng nhập không hợp lệ hoặc đã hết hạn"));
         if (!passwordEncoder.matches(req.currentPassword(), u.getPasswordHash())) {
             throw ApiException.badRequest("Mật khẩu hiện tại không đúng");

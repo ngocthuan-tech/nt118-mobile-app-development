@@ -7,7 +7,8 @@ import com.aicoach.api.plan.Plan;
 import com.aicoach.api.plan.PlanRepository;
 import com.aicoach.api.progress.ProgressService;
 import com.aicoach.api.user.UserAccount;
-import com.aicoach.api.user.UserService;
+import com.aicoach.api.user.UserRepository;
+import com.aicoach.api.social.ChallengeRewardService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -69,23 +70,25 @@ public class SessionService {
     private final WorkoutSessionRepository sessions;
     private final ExerciseRepository exercises;
     private final PlanRepository plans;
-    private final UserService userService;
+    private final UserRepository users;
+    private final ChallengeRewardService rewards;
     private final ProgressService progress;
     private final Clock clock;
 
     public SessionService(WorkoutSessionRepository sessions, ExerciseRepository exercises, PlanRepository plans,
-                          UserService userService, ProgressService progress, Clock clock) {
+                          UserRepository users, ChallengeRewardService rewards, ProgressService progress, Clock clock) {
         this.sessions = sessions;
         this.exercises = exercises;
         this.plans = plans;
-        this.userService = userService;
+        this.users = users;
+        this.rewards = rewards;
         this.progress = progress;
         this.clock = clock;
     }
 
     @Transactional
     public SessionDto create(String userId, CreateSessionRequest req) {
-        UserAccount user = userService.require(userId);
+        UserAccount user = users.lockForUpdate(userId).orElseThrow(() -> ApiException.unauthorized("Phiên đăng nhập không hợp lệ"));
         Exercise ex = exercises.findById(req.exerciseId())
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy bài tập"));
         if (req.correctReps() > req.totalReps()) {
@@ -134,6 +137,7 @@ public class SessionService {
         sessions.save(s);
 
         progress.applySession(user, startedAt, req.totalReps(), req.correctReps());
+        if (req.correctReps() > 0) rewards.afterWorkout(user, ex.getId(), startedAt);
         return toDto(s);
     }
 
