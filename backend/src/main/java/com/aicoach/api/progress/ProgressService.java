@@ -14,6 +14,7 @@ import java.time.LocalDate;
  *   <li>Streak: số ngày tập liên tiếp (theo giờ VN). Tập lại trong cùng ngày không tăng thêm; bỏ 1 ngày thì về 1.</li>
  *   <li>XP mỗi buổi = 2 × số rep đúng + 1 × số rep sai.</li>
  *   <li>weeklyXp reset khi sang tuần ISO mới (thứ Hai).</li>
+ *   <li>XP thưởng (hoàn thành thử thách) cộng vào totalXp và weeklyXp của tuần nhận thưởng.</li>
  * </ul>
  */
 @Service
@@ -55,6 +56,18 @@ public class ProgressService {
         }
         user.setTotalXp(user.getTotalXp() + xp);
         user.setTotalReps(user.getTotalReps() + totalReps);
+    }
+
+    /** Cộng XP thưởng ngoài buổi tập (hoàn thành thử thách): tính vào tổng và vào tuần hiện tại. */
+    public void applyBonus(UserAccount user, long xp) {
+        if (xp <= 0) return;
+        String currentWeek = VnTime.weekKey(VnTime.today(clock));
+        if (!currentWeek.equals(user.getWeekKey())) {
+            user.setWeekKey(currentWeek);
+            user.setWeeklyXp(0);
+        }
+        user.setWeeklyXp(user.getWeeklyXp() + xp);
+        user.setTotalXp(user.getTotalXp() + xp);
     }
 
     /** Streak hiển thị: nếu lần tập cuối trước hôm qua thì chuỗi đã đứt, trả 0. */

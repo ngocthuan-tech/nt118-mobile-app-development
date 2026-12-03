@@ -45,6 +45,7 @@ import java.util.Set;
  *  - Công khai: ai có mã mời cũng vào được. Riêng tư ("Chỉ người được mời"): không lộ mã, chỉ vào qua lời mời.
  *  - Chấp nhận lời mời / tham gia bằng mã → thành bạn bè với người mời (hoặc người tạo).
  *  - Mỗi người tham gia tối đa 10 thử thách chưa kết thúc cùng lúc.
+ *  - Hoàn thành đủ mọi ngày → thưởng XP một lần, xem {@link ChallengeRewardService}.
  */
 @Service
 public class ChallengeService {

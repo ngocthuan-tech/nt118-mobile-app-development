@@ -11,6 +11,7 @@ Cấu trúc bảng nằm trong code, không tạo tay: Flyway chạy các file S
 | `V3__password_reset.sql` | Bảng `password_reset_codes` (quên mật khẩu), cột `users.password_changed_at` |
 | `V4__session_version.sql` | Cột `users.session_version`: đổi mật khẩu thì tăng, token cũ hết hiệu lực |
 | `V5__session_plan_day.sql` | Cột `workout_sessions.plan_day`: bài thuộc ngày nào của giáo án — buổi chỉ xong khi đủ mọi bài (≥ 50% mục tiêu) |
+| `V8__challenge_reward.sql` | Thưởng XP khi hoàn thành thử thách: `challenge_members.reward_xp`, `rewarded_at`. Mỗi (thử thách, thành viên) chỉ thưởng 1 lần — server chỉ cộng XP khi `UPDATE ... WHERE rewarded_at IS NULL` đổi đúng 1 dòng |
 | `V7__admin_role.sql` | Web admin: `users.role` (USER / ADMIN), `users.locked` (admin khoá tài khoản), `exercises.admin_edited`, `plans.admin_edited` (admin đã sửa trên web → khởi động lại server không ghi đè), index cho thống kê |
 | `V6__social.sql` | Cộng đồng: `friendships` (bạn bè, lưu 2 chiều), `challenges`, `challenge_members`, `challenge_invites` (PENDING / ACCEPTED / DECLINED), `notifications`. Tiến độ thử thách **không lưu riêng** — tính từ `workout_sessions` cùng bài trong khoảng ngày của thử thách |
 

@@ -19,6 +19,8 @@ public class Notification {
     public static final String CHALLENGE_JOINED = "CHALLENGE_JOINED";
     /** Có người từ chối lời mời của bạn — refId = mã thử thách. */
     public static final String CHALLENGE_DECLINED = "CHALLENGE_DECLINED";
+    /** Bạn vừa hoàn thành thử thách và được thưởng XP — refId = mã thử thách. */
+    public static final String CHALLENGE_DONE = "CHALLENGE_DONE";
     /** Thông báo hệ thống (chào mừng...). */
     public static final String SYSTEM = "SYSTEM";
 

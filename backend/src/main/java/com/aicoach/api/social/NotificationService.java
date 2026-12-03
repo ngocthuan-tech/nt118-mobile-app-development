@@ -16,7 +16,8 @@ public class NotificationService {
 
     static final int PAGE_SIZE = 50;
     static final List<String> CHALLENGE_TYPES = List.of(
-            Notification.CHALLENGE_INVITE, Notification.CHALLENGE_JOINED, Notification.CHALLENGE_DECLINED);
+            Notification.CHALLENGE_INVITE, Notification.CHALLENGE_JOINED, Notification.CHALLENGE_DECLINED,
+            Notification.CHALLENGE_DONE);
     static final List<String> SYSTEM_TYPES = List.of(Notification.SYSTEM);
 
     private final NotificationRepository notifications;

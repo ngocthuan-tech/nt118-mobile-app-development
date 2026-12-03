@@ -47,6 +47,11 @@ public final class ChallengeProgress {
         return out;
     }
 
+    /** Hoàn thành thử thách = đạt mục tiêu ở ĐỦ mọi ngày (dồn 150 lần vào một ngày vẫn chỉ tính 1 ngày). */
+    public static boolean isCompleted(Result result, int days) {
+        return days > 0 && result.completedDays() >= days;
+    }
+
     public static Result of(Map<String, Result> results, String userId) {
         return results.getOrDefault(userId, Result.EMPTY);
     }
