@@ -292,41 +292,6 @@ class SocialFlowTest {
         assertFalse(data(res).isEmpty());
     }
 
-    @Autowired
-    org.springframework.jdbc.core.JdbcTemplate db;
-
-    @Test
-    void completionRewardsEachMemberOnceInAdditionToWorkoutXp() throws Exception {
-        Account a = account("An");
-        Account b = account("Bình");
-        JsonNode c = createChallenge(a, "Squat ba ngày", "squat", 10, 3);
-        postJson(b, "/api/v1/challenges/join", "{\"code\":\"" + c.path("inviteCode").asText() + "\"}")
-                .andExpect(status().isOk());
-
-        var today = java.time.LocalDate.now(com.aicoach.api.common.VnTime.ZONE);
-        db.update("update challenges set start_date = ?, end_date = ? where id = ?",
-                today.minusDays(2), today, c.path("id").asText());
-        for (Account member : java.util.List.of(a, b)) {
-            for (int daysAgo : new int[]{2, 1}) {
-                String body = """
-                        {"exerciseId":"squat","startedAt":"%s","durationSec":60,"totalReps":10,"correctReps":10}
-                        """.formatted(com.aicoach.api.common.VnTime.startOf(today.minusDays(daysAgo)));
-                postJson(member, "/api/v1/sessions", body).andExpect(status().isCreated());
-            }
-            assertTotalXp(member, 40);
-            saveSession(member, "squat", 10, 10);
-            assertTotalXp(member, 160);
-            saveSession(member, "squat", 5, 5);
-            assertTotalXp(member, 170);
-        }
-    }
-
-    private void assertTotalXp(Account member, int expected) throws Exception {
-        mvc.perform(get("/api/v1/users/me").header("Authorization", member.token()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalXp").value(expected));
-    }
-
     // ------------------------------------------------------------------ helpers
 
     private Account account(String name) throws Exception {

@@ -57,12 +57,6 @@ public class ProgressService {
         user.setTotalReps(user.getTotalReps() + totalReps);
     }
 
-    public void addBonusXp(UserAccount user, int xp) {
-        user.setWeeklyXp(effectiveWeeklyXp(user) + xp);
-        user.setWeekKey(VnTime.weekKey(VnTime.today(clock)));
-        user.setTotalXp(user.getTotalXp() + xp);
-    }
-
     /** Streak hiển thị: nếu lần tập cuối trước hôm qua thì chuỗi đã đứt, trả 0. */
     public int effectiveStreak(UserAccount user) {
         LocalDate last = user.getLastWorkoutDate();

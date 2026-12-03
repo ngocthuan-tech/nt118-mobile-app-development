@@ -187,11 +187,25 @@
             android:text="@string/social_ranking_title"
             android:padding="@dimen/space_8"
             android:textAppearance="@style/TextAppearance.AICoach.Caption" />
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/challengeTabs"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:tabMode="scrollable" />
+            android:layout_marginTop="@dimen/space_16"
+            android:background="@drawable/bg_survey_segment"
+            android:orientation="horizontal"
+            android:padding="@dimen/space_4">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnChallenge"
+                style="@style/Widget.AICoach.Segment"
+                android:checked="true"
+                android:text="@string/social_challenges_title" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnNational"
+                style="@style/Widget.AICoach.Segment"
+                android:text="@string/social_tab_national" />
+        </LinearLayout>
 
         <!-- Bục top 3: hạng 2 · hạng 1 (cao nhất, có vương miện) · hạng 3 -->
         <LinearLayout

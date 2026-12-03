@@ -95,6 +95,13 @@ public class SocialViewModel extends AndroidViewModel {
 
     public void show(String challengeId) { saved.set("shown", challengeId); }
 
+    private final SocialLoad<Social.Leaderboard> national = new SocialLoad<>();
+    public LiveData<Resource<Social.Leaderboard>> nationalState() { return national.state; }
+    public void loadNational() { national.run(repo.leaderboard(SocialRepository.SCOPE_NATIONAL)); }
+    public List<Social.LeaderboardEntry> nationalRows() { return SocialFormat.rows(national.data); }
+    public boolean isNational() { return value("national", false); }
+    public void selectNational(boolean on) { saved.set("national", on); }
+
     public LiveData<Resource<Challenge>> joinState() { return joined.state; }
 
     /** @return false nếu mã sai định dạng (không gọi server). */

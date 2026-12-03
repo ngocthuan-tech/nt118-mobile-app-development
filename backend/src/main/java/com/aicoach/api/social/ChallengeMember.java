@@ -23,11 +23,6 @@ public class ChallengeMember {
     @Column(name = "joined_at", nullable = false)
     private Instant joinedAt = Instant.now();
 
-    private int rewardXp;
-
-    public int getRewardXp() { return rewardXp; }
-    public void setRewardXp(int value) { rewardXp = value; }
-
     protected ChallengeMember() {
     }
 
