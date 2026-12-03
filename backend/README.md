@@ -24,7 +24,7 @@ Mỗi module một package: `auth`, `user`, `home`, `exercise`, `plan`, `session
 
 ## Database
 
-PostgreSQL 16, 11 bảng. Cấu trúc nằm trong `src/main/resources/db/migration/` và được **Flyway** áp dụng tự động khi server khởi động:
+PostgreSQL 16, 15 bảng. Cấu trúc nằm trong `src/main/resources/db/migration/` và được **Flyway** áp dụng tự động khi server khởi động:
 
 - `V1__init_schema.sql` — tạo bảng
 - `V2__relations.sql` — khoá ngoại, ràng buộc, index
@@ -32,8 +32,9 @@ PostgreSQL 16, 11 bảng. Cấu trúc nằm trong `src/main/resources/db/migrati
 - `V4`, `V5` — phiên đăng nhập (đổi mật khẩu đăng xuất thiết bị khác), ngày giáo án của buổi tập
 - `V6__social.sql` — thử thách, bạn bè, lời mời, thông báo
 - `V7__admin_role.sql` — vai trò ADMIN, khoá tài khoản, đánh dấu nội dung admin đã sửa
+- `V8__challenge_reward.sql` — thưởng XP khi hoàn thành thử thách (mỗi thành viên chỉ thưởng 1 lần)
 
-Hibernate chạy ở chế độ `validate`: entity Java lệch với bảng thì server không khởi động. Sơ đồ quan hệ: [`docs/DATABASE.md`](../docs/DATABASE.md). Muốn đổi cấu trúc → thêm file `V3__...sql`, **không sửa file đã chạy**.
+Hibernate chạy ở chế độ `validate`: entity Java lệch với bảng thì server không khởi động. Sơ đồ quan hệ: [`docs/DATABASE.md`](../docs/DATABASE.md). Muốn đổi cấu trúc → thêm file `V9__...sql`, **không sửa file đã chạy**.
 
 ## Danh sách API
 
@@ -49,13 +50,15 @@ Các API (trừ auth, health, swagger) cần header `Authorization: Bearer <acce
 | POST | `/api/v1/auth/verify-code` | Kiểm tra mã `{email, code}`; sai 5 lần thì khoá mã |
 | POST | `/api/v1/auth/reset-password` | Đặt mật khẩu mới `{email, code, newPassword}`; mọi token cũ bị huỷ |
 | GET | `/api/v1/users/me` | Hồ sơ + tiến độ (streak, XP, tổng rep) |
+| GET | `/api/v1/users/me/session` | Kiểm tra phiên đăng nhập còn hiệu lực (không tải hồ sơ) |
+| GET | `/api/v1/users/me/achievements` | Tổng XP tài khoản + XP từng bài (danh hiệu, huy hiệu) — xem [`docs/ACHIEVEMENT_API.md`](../docs/ACHIEVEMENT_API.md) |
 | PUT | `/api/v1/users/me` | Sửa hồ sơ, chỉ gửi field cần đổi (khảo sát, sửa hồ sơ, chọn giáo án qua `activePlanId`) |
 | PUT | `/api/v1/users/me/password` | Đổi mật khẩu `{currentPassword, newPassword}` |
 | GET | `/api/v1/home` | Trang chủ trong 1 lần gọi: **Chuỗi 7 ngày** (`streak`, `week`) + **Bài tập hôm nay** (`todayWorkout`), kèm phút/kcal, giáo án |
 | GET | `/api/v1/exercises?muscleGroup=&difficulty=&q=` | 9 bài tập, lọc + tìm không dấu |
 | GET | `/api/v1/exercises/{id}` | Chi tiết bài tập (`squat`, `pushup`, `plank`, `lunge`, `glute_bridge`, `chair_dip`, `jumping_jack`, `high_knees`, `toe_touch`) |
 | GET | `/api/v1/plans` · `/api/v1/plans/{id}` | Giáo án và các buổi |
-| POST | `/api/v1/sessions` | Lưu buổi tập → server tự tính streak, XP |
+| POST | `/api/v1/sessions` | Lưu buổi tập → server tự tính streak, XP và thưởng 100 XP nếu vừa hoàn thành thử thách |
 | GET | `/api/v1/sessions?limit=20` · `/api/v1/sessions/{id}` | Lịch sử buổi tập |
 | GET | `/api/v1/challenges` · `/api/v1/challenges/{id}` | Thử thách mình tham gia (đang diễn ra trước), tiến độ mọi thành viên tính từ buổi tập |
 | POST | `/api/v1/challenges` | Tạo thử thách `{title, exerciseId, dailyTarget, days, privateGroup}` — 3/7/14/30 ngày, 10–1000 lần/ngày (201) |
