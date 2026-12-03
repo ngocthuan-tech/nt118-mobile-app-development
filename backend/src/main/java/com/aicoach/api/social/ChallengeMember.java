@@ -22,6 +22,11 @@ public class ChallengeMember {
     private String userId;
     @Column(name = "joined_at", nullable = false)
     private Instant joinedAt = Instant.now();
+    /** XP thưởng khi hoàn thành đủ số ngày (V8); null = chưa được thưởng. Chỉ ChallengeRewardService ghi. */
+    @Column(name = "reward_xp", insertable = false, updatable = false)
+    private Integer rewardXp;
+    @Column(name = "rewarded_at", insertable = false, updatable = false)
+    private Instant rewardedAt;
 
     protected ChallengeMember() {
     }
@@ -35,4 +40,6 @@ public class ChallengeMember {
     public String getChallengeId() { return challengeId; }
     public String getUserId() { return userId; }
     public Instant getJoinedAt() { return joinedAt; }
+    public Integer getRewardXp() { return rewardXp; }
+    public Instant getRewardedAt() { return rewardedAt; }
 }

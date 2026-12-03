@@ -38,6 +38,14 @@ public interface UserRepository extends JpaRepository<UserAccount, String> {
     @Query("select u from UserAccount u where u.id = :id")
     Optional<UserAccount> lockForPasswordChange(@Param("id") String id);
 
+    /**
+     * Khoá dòng người dùng tới hết giao dịch: các buổi tập của CÙNG một người gửi lên đồng thời được xử lý lần lượt,
+     * nên XP không bị ghi đè lẫn nhau và buổi sau thấy được buổi trước khi xét thưởng thử thách.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from UserAccount u where u.id = :id")
+    Optional<UserAccount> lockForProgress(@Param("id") String id);
+
     @Modifying(flushAutomatically = true)
     @Query("update UserAccount u set u.sessionVersion = u.sessionVersion + 1 where u.id = :id")
     int revokeSessions(@Param("id") String id);

@@ -81,6 +81,33 @@ final class FakePose {
                 .build();
     }
 
+    /**
+     * Ngồi SÁT camera, chân bị bàn/khung hình che: ML Kit vẫn trả đủ 33 điểm, phần chân là
+     * điểm "đoán" (độ tin cậy vẫn cao) và rung lung tung giữa các khung. Đây là tình huống
+     * từng làm app tự đếm rep dù người không tập.
+     * @param kneeJitter, ankleJitter độ rung (px) của gối / cổ chân ở khung này
+     * @param ankleY      y cổ chân "đoán" (lớn hơn H nghĩa là nằm ngoài ảnh)
+     */
+    static PoseFrame seatedClose(float kneeJitter, float ankleJitter, float ankleY, long t) {
+        float shoulderY = 250, hipY = 560, cx = 240;
+        return new PoseFrame.Builder(W, H)
+                .point(NOSE, cx, 130, 0.99f)
+                .point(LEFT_SHOULDER, cx - 120, shoulderY, 0.99f)
+                .point(RIGHT_SHOULDER, cx + 120, shoulderY, 0.99f)
+                .point(LEFT_ELBOW, cx - 150, shoulderY + 150, 0.95f)
+                .point(RIGHT_ELBOW, cx + 150, shoulderY + 150, 0.95f)
+                .point(LEFT_WRIST, cx - 100, shoulderY + 260, 0.9f)
+                .point(RIGHT_WRIST, cx + 100, shoulderY + 260, 0.9f)
+                .point(LEFT_HIP, cx - 80, hipY, 0.9f)
+                .point(RIGHT_HIP, cx + 80, hipY, 0.9f)
+                .point(LEFT_KNEE, cx - 90, 600 + kneeJitter, 0.8f)
+                .point(RIGHT_KNEE, cx + 90, 600 + kneeJitter, 0.8f)
+                .point(LEFT_ANKLE, cx - 90, ankleY + ankleJitter, 0.7f)
+                .point(RIGHT_ANKLE, cx + 90, ankleY + ankleJitter, 0.7f)
+                .time(t)
+                .build();
+    }
+
     static PoseFrame nobody(long t) {
         return PoseFrame.empty(W, H, 120, t, 20);
     }

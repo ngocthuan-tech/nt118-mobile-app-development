@@ -62,6 +62,16 @@ public final class SocialFormat {
         return out;
     }
 
+    public static List<Social.LeaderboardEntry> challengeRows(@Nullable Challenge challenge) {
+        List<Social.LeaderboardEntry> rows = new ArrayList<>();
+        if (challenge == null) return rows;
+        for (Challenge.Member member : challenge.getMembers()) {
+            rows.add(new Social.LeaderboardEntry(rows.size() + 1, member.getUserId(), member.getDisplayName(),
+                    member.getTotalReps(), 0, member.isMe()));
+        }
+        return rows;
+    }
+
     /** Thử thách đang hiển thị trên thẻ: id đã chọn nếu còn trong danh sách, không thì cái đầu tiên. */
     @Nullable
     public static Challenge pick(@Nullable List<Challenge> list, @Nullable String selectedId) {

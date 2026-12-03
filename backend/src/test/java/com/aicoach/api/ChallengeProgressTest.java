@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tiến độ thử thách: cộng lần đúng theo ngày, chỉ trong khoảng thử thách, ngày đủ mục tiêu mới tính hoàn thành. */
 class ChallengeProgressTest {
@@ -42,6 +44,24 @@ class ChallengeProgressTest {
         Map<String, ChallengeProgress.Result> r = ChallengeProgress.compute(START, END, 100, END.plusDays(1), points);
 
         assertEquals(new ChallengeProgress.Result(0, 100, 1), r.get("a"));
+    }
+
+    @Test
+    void completedOnlyWhenEveryDayReachesTheTarget() {
+        LocalDate end = START.plusDays(2);                                     // thử thách 3 ngày, 50 lần/ngày
+        List<Point> allDays = List.of(new Point("a", START, 50), new Point("a", START.plusDays(1), 55),
+                new Point("a", end, 20), new Point("a", end, 30));             // ngày cuối vừa chạm ngưỡng
+        List<Point> oneBigDay = List.of(new Point("b", START, 150));           // dồn 1 ngày → chỉ 1 ngày
+        List<Point> missedOne = List.of(new Point("c", START, 50), new Point("c", START.plusDays(1), 49),
+                new Point("c", end, 50));
+
+        assertTrue(ChallengeProgress.isCompleted(
+                ChallengeProgress.compute(START, end, 50, end, allDays).get("a"), 3));
+        assertFalse(ChallengeProgress.isCompleted(
+                ChallengeProgress.compute(START, end, 50, end, oneBigDay).get("b"), 3));
+        assertFalse(ChallengeProgress.isCompleted(
+                ChallengeProgress.compute(START, end, 50, end, missedOne).get("c"), 3));
+        assertFalse(ChallengeProgress.isCompleted(ChallengeProgress.of(Map.of(), "x"), 3));
     }
 
     @Test

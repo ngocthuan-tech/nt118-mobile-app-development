@@ -9,7 +9,8 @@
     <string name="social_invite_more">Mời thêm bạn</string>
     <string name="social_tab_friends">Bạn bè</string>
     <string name="social_tab_national">Toàn quốc</string>
-    <string name="social_ranking_demo">Xếp hạng theo XP tích luỹ từ các buổi tập AI. Chạm thẻ thử thách để đổi thử thách hoặc nhập mã mời.</string>
+    <string name="social_ranking_title">Bảng xếp hạng</string>
+    <string name="social_rank_value">%1$d %2$s</string>
     <string name="social_loading">Đang tải…</string>
     <string name="social_no_challenge_title">Chưa có thử thách nào</string>
     <string name="social_no_challenge_meta">Bấm Tạo, hoặc chạm vào đây để nhập mã mời của bạn bè</string>

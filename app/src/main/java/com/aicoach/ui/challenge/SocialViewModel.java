@@ -32,7 +32,6 @@ public class SocialViewModel extends AndroidViewModel {
 
     private final SocialLoad<List<Challenge>> challenges = new SocialLoad<>();
     private final SocialLoad<Challenge> challenge = new SocialLoad<>();
-    private final SocialLoad<Social.Leaderboard> board = new SocialLoad<>();
     private final SocialLoad<List<Social.Candidate>> candidates = new SocialLoad<>();
     private final SocialLoad<Social.NoticePage> notices = new SocialLoad<>();
     // Thao tác một lần
@@ -96,19 +95,12 @@ public class SocialViewModel extends AndroidViewModel {
 
     public void show(String challengeId) { saved.set("shown", challengeId); }
 
-    public LiveData<Resource<Social.Leaderboard>> leaderboardState() { return board.state; }
-
-    public String scope() {
-        return filter() == 1 ? SocialRepository.SCOPE_NATIONAL : SocialRepository.SCOPE_FRIENDS;
-    }
-
-    public void loadLeaderboard() { board.run(repo.leaderboard(scope())); }
-
-    /** Chỉ trả dòng của đúng tab đang chọn (đổi tab nhanh không hiện nhầm bảng cũ). */
-    public List<Social.LeaderboardEntry> leaderboardRows() {
-        if (board.data == null || !scope().equals(board.data.getScope())) return Collections.emptyList();
-        return SocialFormat.rows(board.data);
-    }
+    private final SocialLoad<Social.Leaderboard> national = new SocialLoad<>();
+    public LiveData<Resource<Social.Leaderboard>> nationalState() { return national.state; }
+    public void loadNational() { national.run(repo.leaderboard(SocialRepository.SCOPE_NATIONAL)); }
+    public List<Social.LeaderboardEntry> nationalRows() { return SocialFormat.rows(national.data); }
+    public boolean isNational() { return value("national", false); }
+    public void selectNational(boolean on) { saved.set("national", on); }
 
     public LiveData<Resource<Challenge>> joinState() { return joined.state; }
 
@@ -120,7 +112,6 @@ public class SocialViewModel extends AndroidViewModel {
         joined.run(repo.join(code), c -> {
             show(c.getId());
             loadChallenges();
-            loadLeaderboard();
         });
         return true;
     }

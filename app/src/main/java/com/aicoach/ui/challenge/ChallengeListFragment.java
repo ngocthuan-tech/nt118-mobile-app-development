@@ -26,7 +26,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.List;
 
-/** 40 Thử thách & Xếp hạng: thẻ thử thách đang theo (tiến độ hôm nay từ buổi tập AI) + bảng XP bạn bè / toàn quốc. */
+/** 40 Thử thách & Xếp hạng: thẻ thử thách đang theo (tiến độ hôm nay từ buổi tập AI) + thứ hạng thành viên. */
 public class ChallengeListFragment extends BaseFragment<FragmentChallengeListBinding> {
     private SocialViewModel vm;
     private SocialRows<Social.LeaderboardEntry> adapter;
@@ -46,36 +46,35 @@ public class ChallengeListFragment extends BaseFragment<FragmentChallengeListBin
             if (c != null) openInvite(c.getId());
         });
         binding.cardActive.setOnClickListener(v -> chooseChallenge());
-        adapter = new SocialRows<>(R.layout.item_leaderboard_row, e -> String.valueOf(e.getUserId()), (row, e, pos) -> {
+        adapter = new SocialRows<>(R.layout.item_leaderboard_row, Social.LeaderboardEntry::getUserId, (row, e, pos) -> {
             ItemLeaderboardRowBinding b = ItemLeaderboardRowBinding.bind(row);
             b.tvRank.setText(String.valueOf(e.getRank()));
             b.tvName.setText(e.isMe() ? row.getContext().getString(R.string.social_me, e.getDisplayName())
                     : e.getDisplayName());
             b.tvAvatar.setText(SocialFormat.initial(e.getDisplayName()));
-            b.tvPoints.setText(String.valueOf(e.getPoints()));
+            b.tvPoints.setText(rankValue(e));
             b.chipChange.setVisibility(View.GONE);
         });
         binding.rvLeaderboard.setAdapter(adapter);
-        SegmentGroup.bind(vm.filter(), index -> {
-            vm.filter(index);
+        SegmentGroup.bind(vm.isNational() ? 1 : 0, index -> {
+            vm.selectNational(index == 1);
             renderBoard();
-            vm.loadLeaderboard();
-        }, binding.btnFriends, binding.btnNational);
+        }, binding.btnChallenge, binding.btnNational);
 
         vm.challengesState().observe(getViewLifecycleOwner(), r -> {
             if (r == null) return;
             if (r.status == Resource.Status.ERROR) showError(r.message);
+            renderBoard();
             renderChallenge(r.status == Resource.Status.LOADING);
         });
-        vm.leaderboardState().observe(getViewLifecycleOwner(), r -> {
-            if (r == null) return;
-            if (r.status == Resource.Status.ERROR) showError(r.message);
-            renderBoard();
+        vm.nationalState().observe(getViewLifecycleOwner(), r -> {
+            if (r != null && r.status == Resource.Status.ERROR && vm.isNational()) showError(r.message);
+            if (vm.isNational()) renderBoard();
         });
+        vm.loadNational();
         vm.joinState().observe(getViewLifecycleOwner(), this::onJoined);
         // Mỗi lần mở tab đều tải lại: vừa tập xong, tạo hoặc mời xong quay về là thấy số mới.
         vm.loadChallenges();
-        vm.loadLeaderboard();
     }
 
     private void openInvite(String id) {
@@ -144,6 +143,7 @@ public class ChallengeListFragment extends BaseFragment<FragmentChallengeListBin
                 .setItems(names, (d, index) -> {
                     vm.show(list.get(index).getId());
                     renderChallenge(false);
+                    renderBoard();
                 })
                 .setNeutralButton(R.string.social_enter_code, (d, which) -> askCode())
                 .show();
@@ -187,9 +187,18 @@ public class ChallengeListFragment extends BaseFragment<FragmentChallengeListBin
 
     // ---------------------------------------------------------------- Bảng xếp hạng
 
+    private String rankValue(Social.LeaderboardEntry member) {
+        if (vm.isNational()) return getString(R.string.social_rank_value, member.getPoints(), "XP");
+        Challenge c = vm.shown();
+        int unit = c != null && c.isTimed() ? R.string.social_unit_seconds : R.string.social_unit_reps;
+        return getString(R.string.social_rank_value, member.getPoints(), getString(unit));
+    }
+
     private void renderBoard() {
         if (binding == null) return;
-        List<Social.LeaderboardEntry> rows = vm.leaderboardRows();
+        Challenge c = vm.shown();
+        List<Social.LeaderboardEntry> rows = vm.isNational() ? vm.nationalRows() : SocialFormat.challengeRows(c);
+        binding.podium.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
         adapter.submit(rows);
         TextView[] names = {binding.tvFirstName, binding.tvSecondName, binding.tvThirdName};
         TextView[] avatars = {binding.tvFirstAvatar, binding.tvSecondAvatar, binding.tvThirdAvatar};
@@ -198,7 +207,7 @@ public class ChallengeListFragment extends BaseFragment<FragmentChallengeListBin
             Social.LeaderboardEntry e = i < rows.size() ? rows.get(i) : null;
             names[i].setText(e != null ? e.getDisplayName() : "—");
             avatars[i].setText(e != null ? SocialFormat.initial(e.getDisplayName()) : "—");
-            points[i].setText(e != null ? String.valueOf(e.getPoints()) : "—");
+            points[i].setText(e != null ? rankValue(e) : "—");
         }
     }
 

@@ -1,5 +1,7 @@
 package com.aicoach.ui.workout;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -26,6 +28,8 @@ import com.aicoach.pose.ExerciseRules;
 import com.aicoach.pose.PoseCamera;
 import com.aicoach.pose.PoseFrame;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -37,6 +41,9 @@ import java.util.Locale;
  *        └─────────────── Fragment ◀──────────────────┘
  *
  * Fragment chỉ lo camera, vẽ và điều hướng; toàn bộ logic đếm/chấm nằm trong ViewModel + WorkoutEngine.
+ *
+ * Giao diện bản gọn: không vẽ khung xương, không hiện góc khớp, không in chữ câu AI nói —
+ * chỉ hiện icon loa nhỏ nhấp nháy trong lúc AI đang phát tiếng.
  */
 public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding> {
 
@@ -49,7 +56,11 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
     private WorkoutSessionViewModel sessionVm;
     private PoseCamera camera;
     private VoiceCoach voice;
-    private boolean voiceWarningShown;
+    /** Máy báo không phát được giọng trước khi View kịp tạo → hiện thông báo khi View sẵn sàng. */
+    private boolean voiceWarningPending;
+    /** Màu icon loa theo ngữ cảnh hiện tại (hướng dẫn / nhắc / sai tư thế). */
+    private VoicePrompt.Tone voiceTone = VoicePrompt.Tone.INFO;
+    private final List<ObjectAnimator> waveAnimators = new ArrayList<>();
 
     @Override
     protected FragmentLiveWorkoutBinding inflate(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
@@ -71,6 +82,13 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
         sessionVm = WorkoutSessionViewModel.of(this);
 
         setupControls();
+        voice.setSpeakingListener(this::showSpeaking);
+        if (voiceWarningPending) {
+            voiceWarningPending = false;
+            VoiceSetupHint.showUnavailable(binding.getRoot());
+        } else if (voice.canSpeak() && VoiceCoach.isMediaMuted(requireContext())) {
+            VoiceSetupHint.showMediaMuted(binding.getRoot());
+        }
         vm.state().observe(getViewLifecycleOwner(), this::render);
         vm.command().observe(getViewLifecycleOwner(), this::handleCommand);
         // Khối lượng theo giáo án (VD Plank 3 × 40 giây) + bài kế tiếp để AI báo trước
@@ -140,17 +158,24 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
     private void showPause(boolean show) {
         binding.pauseOverlay.getRoot().setVisibility(show ? View.VISIBLE : View.GONE);
         vm.setPaused(show);
-        if (show) voice.stop();
+        if (show) {
+            voice.stop();
+            showSpeaking(false);
+        }
     }
 
     private void showFinishConfirm(boolean show) {
         binding.finishConfirm.getRoot().setVisibility(show ? View.VISIBLE : View.GONE);
         vm.setPaused(show);
-        if (show) voice.stop();
+        if (show) {
+            voice.stop();
+            showSpeaking(false);
+        }
     }
 
     private void toggleVoice() {
         voice.setMuted(!voice.isMuted());
+        if (voice.isMuted()) showSpeaking(false);
         renderVoiceButton();
     }
 
@@ -235,7 +260,6 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
         binding.tvRepUnit.setText(s.timed ? R.string.ai_unit_seconds : R.string.workout_rep_unit);
         binding.progressReps.setProgress(percent(s.progress, s.target));
         binding.tvPostureScore.setText(getString(R.string.workout_posture_score, s.postureScore));
-        binding.chipJointAngle.setText(s.metricText != null ? s.metricText : getString(R.string.ai_metric_waiting));
 
         switch (s.feedback) {
             case GOOD:
@@ -251,7 +275,7 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
                 break;
         }
 
-        // Khung xương: vẽ khi ML Kit thấy người, kể cả khi chưa đủ khớp để chấm
+        // Không vẽ khung xương lên người; lớp overlay chỉ khoanh đỏ khớp đang sai (khi có lỗi)
         if (s.frame != null) {
             if (s.frame.hasPerson()) {
                 binding.poseOverlay.setPose(s.frame, camera != null && camera.isFrontCamera(), s.warnJoints);
@@ -282,8 +306,6 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
     /** Figma 30: lần vừa rồi đúng tư thế. */
     private void showGood(LiveWorkoutViewModel.State s) {
         binding.viewErrorVignette.setVisibility(View.GONE);
-        binding.chipNotCounted.setVisibility(View.GONE);
-        tint(binding.chipJointAngle, R.color.state_success);
 
         binding.chipRepFeedback.setVisibility(View.VISIBLE);
         binding.chipRepFeedback.setText(s.timed ? s.coachText
@@ -291,31 +313,93 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
         binding.chipRepFeedback.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_check_24, 0, 0, 0);
         tint(binding.chipRepFeedback, R.color.state_success);
 
-        VoicePrompt.show(binding.voicePrompt, VoicePrompt.Tone.COACH, quote(s.coachText));
+        setVoiceTone(VoicePrompt.Tone.COACH);
     }
 
-    /** Figma 31: phát hiện sai tư thế, lần này không được tính. */
+    /** Figma 31: phát hiện sai tư thế, lần này không được tính (số rep đứng yên + viền đỏ). */
     private void showFormError(LiveWorkoutViewModel.State s) {
         binding.viewErrorVignette.setVisibility(View.VISIBLE);
-        binding.chipNotCounted.setVisibility(s.timed ? View.GONE : View.VISIBLE);
-        tint(binding.chipJointAngle, R.color.state_error);
 
         binding.chipRepFeedback.setVisibility(View.VISIBLE);
         String label = s.issue != null ? s.issue.label : "";
-        binding.chipRepFeedback.setText(getString(R.string.workout_form_error, label));
+        // Bài đếm lần: ghi luôn "Không tính" trong chip này (bỏ chip riêng cho đỡ rối)
+        binding.chipRepFeedback.setText(getString(s.timed ? R.string.workout_form_error
+                : R.string.workout_form_error_not_counted, label));
         binding.chipRepFeedback.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_alert_24, 0, 0, 0);
         tint(binding.chipRepFeedback, R.color.state_error);
 
-        VoicePrompt.show(binding.voicePrompt, VoicePrompt.Tone.ERROR, quote(s.coachText));
+        setVoiceTone(VoicePrompt.Tone.ERROR);
     }
 
-    /** Gợi ý chung: chưa thấy người, bắt đầu hiệp, hướng dẫn đặt máy. */
+    /**
+     * Gợi ý chung: chưa thấy người, bắt đầu hiệp, hướng dẫn đặt máy.
+     * Bình thường chỉ đọc bằng loa, không hiện chữ. Riêng khi đã tắt tiếng / máy không có giọng
+     * tiếng Việt thì hiện chữ gợi ý để người tập vẫn biết phải làm gì.
+     */
     private void showHint(String text) {
         binding.viewErrorVignette.setVisibility(View.GONE);
-        binding.chipNotCounted.setVisibility(View.GONE);
-        binding.chipRepFeedback.setVisibility(View.INVISIBLE);
-        tint(binding.chipJointAngle, R.color.accent_cyan);
-        VoicePrompt.show(binding.voicePrompt, VoicePrompt.Tone.INFO, quote(text));
+        if (!voice.canSpeak() && text != null && !text.isEmpty()) {
+            binding.chipRepFeedback.setVisibility(View.VISIBLE);
+            binding.chipRepFeedback.setText(text);
+            binding.chipRepFeedback.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
+            tint(binding.chipRepFeedback, R.color.overlay_chip);
+        } else {
+            binding.chipRepFeedback.setVisibility(View.INVISIBLE);
+        }
+        setVoiceTone(VoicePrompt.Tone.INFO);
+    }
+
+    // ------------------------------------------------------------------ icon loa "AI đang nói"
+
+    private void setVoiceTone(VoicePrompt.Tone tone) {
+        if (voiceTone == tone) return;
+        voiceTone = tone;
+        applyVoiceTone();
+    }
+
+    private void applyVoiceTone() {
+        if (binding == null) return;
+        ColorStateList c = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), voiceTone.color));
+        binding.voiceIndicator.ivVoiceIcon.setImageTintList(c);
+        for (int i = 0; i < binding.voiceIndicator.voiceWave.getChildCount(); i++) {
+            binding.voiceIndicator.voiceWave.getChildAt(i).setBackgroundTintList(c);
+        }
+    }
+
+    /** Hiện icon loa + sóng nhấp nháy khi AI bắt đầu nói, ẩn khi nói xong. */
+    private void showSpeaking(boolean speaking) {
+        if (binding == null) return;
+        binding.voiceIndicator.getRoot().setVisibility(speaking ? View.VISIBLE : View.INVISIBLE);
+        if (speaking) {
+            applyVoiceTone();
+            startWave();
+        } else {
+            stopWave();
+        }
+    }
+
+    private void startWave() {
+        if (!waveAnimators.isEmpty()) return;
+        ViewGroup wave = binding.voiceIndicator.voiceWave;
+        for (int i = 0; i < wave.getChildCount(); i++) {
+            View bar = wave.getChildAt(i);
+            ObjectAnimator a = ObjectAnimator.ofFloat(bar, View.SCALE_Y, 0.35f, 1f);
+            a.setDuration(260 + i * 90L);
+            a.setStartDelay(i * 80L);
+            a.setRepeatCount(ValueAnimator.INFINITE);
+            a.setRepeatMode(ValueAnimator.REVERSE);
+            a.start();
+            waveAnimators.add(a);
+        }
+    }
+
+    private void stopWave() {
+        for (ObjectAnimator a : waveAnimators) {
+            a.cancel();
+            Object target = a.getTarget();
+            if (target instanceof View) ((View) target).setScaleY(1f);
+        }
+        waveAnimators.clear();
     }
 
     private void tint(TextView chip, @ColorRes int color) {
@@ -323,10 +407,6 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
         chip.setBackgroundTintList(ColorStateList.valueOf(c));
         TextViewCompat.setCompoundDrawableTintList(chip,
                 ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.white)));
-    }
-
-    private static String quote(String text) {
-        return text == null || text.isEmpty() ? "" : "“" + text + "”";
     }
 
     private static int percent(int part, int whole) {
@@ -338,11 +418,12 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
         return String.format(Locale.US, "%02d:%02d", sec / 60, sec % 60);
     }
 
+    /** VoiceCoach gọi (main thread, tối đa 1 lần mỗi lần mở app) khi máy không phát được giọng tiếng Việt. */
     private void onVoiceUnavailable() {
-        if (voiceWarningShown) return;
-        voiceWarningShown = true;
         if (binding != null) {
-            binding.getRoot().post(() -> showError(getString(R.string.ai_voice_unavailable)));
+            VoiceSetupHint.showUnavailable(binding.getRoot());
+        } else {
+            voiceWarningPending = true;
         }
     }
 
@@ -363,6 +444,9 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
 
     @Override
     public void onDestroyView() {
+        // Giọng nói sống lâu hơn View (câu "Nghỉ ngơi nhé" vẫn đọc tiếp) → ngắt icon khỏi View cũ
+        voice.setSpeakingListener(null);
+        stopWave();
         if (camera != null) {
             camera.close();
             camera = null;

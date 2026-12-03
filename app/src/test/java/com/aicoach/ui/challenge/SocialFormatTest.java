@@ -72,6 +72,15 @@ public class SocialFormatTest {
                 null, 0, Collections.singletonList(m2));
         List<Challenge> list = Arrays.asList(squat, plank);
 
+        assertEquals(4, SocialFormat.challengeRows(squat).size());
+        assertEquals(300, SocialFormat.challengeRows(squat).get(0).getPoints());
+        List<Social.LeaderboardEntry> plankRows = SocialFormat.challengeRows(plank);
+        assertEquals(1, plankRows.size());
+        assertEquals("2", plankRows.get(0).getUserId());
+        assertEquals(1, plankRows.get(0).getRank());
+        assertEquals(120, plankRows.get(0).getPoints());
+        assertTrue(SocialFormat.challengeRows(null).isEmpty());
+
         assertSame(squat, SocialFormat.pick(list, null));
         assertSame(plank, SocialFormat.pick(list, "c2"));
         assertSame(squat, SocialFormat.pick(list, "da-bi-xoa"));

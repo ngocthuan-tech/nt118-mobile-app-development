@@ -8,6 +8,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 /** Kiểm thử lõi AI bằng khung xương giả: đếm rep, bắt lỗi, hiệp, plank, mất dấu người. */
 public class WorkoutEngineTest {
@@ -187,6 +188,89 @@ public class WorkoutEngineTest {
         WorkoutUpdate back = e.onFrame(FakePose.squatFront(1, 60, next()), 0);
         assertEquals(WorkoutUpdate.Event.BODY_FOUND, back.event);
         assertFalse(e.isSetFinished());
+    }
+
+    // ------------------------------------------------------------------ chống đếm sai (lỗi test thật)
+
+    /** Ngồi sát camera, chân bị che, điểm chân "đoán" rung trong ảnh → KHÔNG được đếm rep nào. */
+    @Test
+    public void seatedClose_hallucinatedLegsInsideFrame_countsNothing() {
+        for (String id : new String[]{"squat", "lunge", "high_knees", "jumping_jack", "toe_touch"}) {
+            WorkoutEngine e = new WorkoutEngine(ExerciseRules.create(id));
+            Random rnd = new Random(42);
+            for (int i = 0; i < 900; i++) { // ~60 giây
+                float knee = (float) (rnd.nextGaussian() * 25);
+                float ankle = (float) (rnd.nextGaussian() * 8);
+                e.onFrame(FakePose.seatedClose(knee, ankle, 632, next()), 0);
+            }
+            assertEquals(id + " không được đếm khi ngồi yên", 0, e.totalReps());
+        }
+    }
+
+    /** Điểm chân "đoán" nằm NGOÀI ảnh (dưới mép) nhưng ML Kit vẫn cho độ tin cậy cao → coi như không thấy. */
+    @Test
+    public void seatedClose_legsOutsideFrame_isNotVisibleAndReportsBodyLost() {
+        WorkoutEngine e = new WorkoutEngine(ExerciseRules.create("squat"));
+        Random rnd = new Random(7);
+        List<WorkoutUpdate.Event> events = new ArrayList<>();
+        for (int i = 0; i < 300; i++) {
+            float knee = (float) (rnd.nextGaussian() * 40);
+            float ankle = (float) (rnd.nextGaussian() * 40);
+            events.add(e.onFrame(FakePose.seatedClose(knee, ankle, 760, next()), 0).event);
+        }
+        assertEquals(0, e.totalReps());
+        assertEquals(1, count(events, WorkoutUpdate.Event.BODY_LOST));
+    }
+
+    /** Ngồi xuống ghế 20 giây (trông như đáy squat) rồi đứng dậy → không phải 1 lần squat. */
+    @Test
+    public void squat_sittingLongThenStanding_isNotARep() {
+        WorkoutEngine e = new WorkoutEngine(ExerciseRules.create("squat"));
+        for (int i = 0; i < 8; i++) e.onFrame(FakePose.squatFront(1.0, 60, next()), 0);
+        for (int i = 1; i <= 10; i++) e.onFrame(FakePose.squatFront(1.0 - 0.09 * i, 60, next()), 0);
+        long end = t + 20_000;
+        while (t < end) e.onFrame(FakePose.squatFront(0.1, 60, next()), 0);
+        for (int i = 9; i >= 0; i--) e.onFrame(FakePose.squatFront(1.0 - 0.09 * i, 60, next()), 0);
+        for (int i = 0; i < 8; i++) e.onFrame(FakePose.squatFront(1.0, 60, next()), 0);
+        assertEquals(0, e.totalReps());
+        // Sau đó squat bình thường vẫn được tính
+        squatRep(e, 0.1, 60);
+        assertEquals(1, e.correctReps());
+    }
+
+    /** Số đo nhảy qua lại từng khung (nhiễu) quanh các ngưỡng → không thành rep. */
+    @Test
+    public void squat_frameByFrameFlickerIsIgnored() {
+        WorkoutEngine e = new WorkoutEngine(ExerciseRules.create("squat"));
+        for (int i = 0; i < 8; i++) e.onFrame(FakePose.squatFront(1.0, 60, next()), 0);
+        for (int i = 0; i < 300; i++) {
+            double d = (i % 2 == 0) ? 1.0 : 0.05; // xen kẽ đứng thẳng / ngồi sâu từng khung
+            e.onFrame(FakePose.squatFront(d, 60, next()), 0);
+        }
+        assertEquals(0, e.totalReps());
+    }
+
+    /** Bộ lọc mới không được chặn nhầm người tập THẬT đứng xa camera (người nhỏ còn ~55% khung). */
+    @Test
+    public void squat_personFarFromCamera_stillCounts() {
+        WorkoutEngine e = new WorkoutEngine(ExerciseRules.create("squat"));
+        for (int rep = 0; rep < 3; rep++) {
+            for (int i = 0; i < 6; i++) e.onFrame(scaled(FakePose.squatFront(1.0, 60, next()), 0.55f), 0);
+            for (int i = 1; i <= 10; i++) e.onFrame(scaled(FakePose.squatFront(1.0 - 0.09 * i, 60, next()), 0.55f), 0);
+            for (int i = 9; i >= 0; i--) e.onFrame(scaled(FakePose.squatFront(1.0 - 0.09 * i, 60, next()), 0.55f), 0);
+            for (int i = 0; i < 4; i++) e.onFrame(scaled(FakePose.squatFront(1.0, 60, next()), 0.55f), 0);
+        }
+        assertEquals(3, e.correctReps());
+    }
+
+    /** Thu nhỏ người quanh điểm giữa đáy ảnh (giả lập đứng xa máy hơn). */
+    private static PoseFrame scaled(PoseFrame f, float k) {
+        PoseFrame.Builder b = new PoseFrame.Builder(f.width(), f.height()).time(f.timeMs());
+        float cx = f.width() / 2f, by = f.height() * 0.95f;
+        for (int i = 0; i < Landmarks.COUNT; i++) {
+            b.point(i, cx + (f.x(i) - cx) * k, by + (f.y(i) - by) * k, f.score(i));
+        }
+        return b.build();
     }
 
     // ------------------------------------------------------------------ helpers
