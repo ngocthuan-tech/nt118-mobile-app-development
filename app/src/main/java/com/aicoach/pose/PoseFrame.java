@@ -9,6 +9,12 @@ public final class PoseFrame {
 
     /** Khớp có độ tin cậy từ ngưỡng này trở lên mới được coi là "nhìn thấy". */
     public static final float MIN_SCORE = 0.5f;
+    /**
+     * Điểm được lệch ra ngoài mép ảnh tối đa bấy nhiêu (tỉ lệ cạnh ảnh) mà vẫn tính là thấy.
+     * ML Kit LUÔN trả đủ 33 điểm, kể cả phần cơ thể nằm ngoài khung hình (nó "đoán" vị trí),
+     * và inFrameLikelihood của điểm đoán đôi khi vẫn cao → phải tự loại điểm nằm ngoài ảnh.
+     */
+    public static final float EDGE_MARGIN = 0.02f;
 
     private final float[] x;
     private final float[] y;
@@ -42,8 +48,17 @@ public final class PoseFrame {
         return score[lm];
     }
 
+    /** Khớp đủ tin cậy VÀ nằm trong ảnh. */
     public boolean visible(int lm) {
-        return score[lm] >= MIN_SCORE;
+        return score[lm] >= MIN_SCORE && inFrame(lm);
+    }
+
+    /** Toạ độ khớp nằm trong ảnh (cho phép lệch mép {@link #EDGE_MARGIN}). */
+    public boolean inFrame(int lm) {
+        if (width <= 0 || height <= 0) return true;
+        float mx = width * EDGE_MARGIN;
+        float my = height * EDGE_MARGIN;
+        return x[lm] >= -mx && x[lm] <= width + mx && y[lm] >= -my && y[lm] <= height + my;
     }
 
     public boolean allVisible(int... lms) {

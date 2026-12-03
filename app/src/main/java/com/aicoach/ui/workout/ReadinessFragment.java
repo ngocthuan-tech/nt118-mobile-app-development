@@ -53,6 +53,7 @@ public class ReadinessFragment extends BaseFragment<FragmentReadinessBinding> {
     private long lastReadyMs = -1;
     private long lastHintMs;
     private boolean leaving;
+    private boolean voiceWarningPending;
 
     @Override
     protected FragmentReadinessBinding inflate(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
@@ -62,7 +63,16 @@ public class ReadinessFragment extends BaseFragment<FragmentReadinessBinding> {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        voice = new VoiceCoach(requireContext(), null);
+        // Màn đầu tiên có giọng nói → báo sớm nếu máy không phát được tiếng Việt
+        voice = new VoiceCoach(requireContext(), this::onVoiceUnavailable);
+    }
+
+    private void onVoiceUnavailable() {
+        if (binding != null) {
+            VoiceSetupHint.showUnavailable(binding.getRoot());
+        } else {
+            voiceWarningPending = true;
+        }
     }
 
     @Override
@@ -73,6 +83,12 @@ public class ReadinessFragment extends BaseFragment<FragmentReadinessBinding> {
         WorkoutQueue.Step step = sessionVm.stepFor(exerciseId);
         rule = step != null ? ExerciseRules.create(exerciseId, step.sets, step.target) : ExerciseRules.create(exerciseId);
         leaving = false;
+        if (voiceWarningPending) {
+            voiceWarningPending = false;
+            VoiceSetupHint.showUnavailable(binding.getRoot());
+        } else if (voice.canSpeak() && VoiceCoach.isMediaMuted(requireContext())) {
+            VoiceSetupHint.showMediaMuted(binding.getRoot());
+        }
         readySinceMs = -1;
         lastReadyMs = -1;
         if (sessionVm.isMultiExercise()) {

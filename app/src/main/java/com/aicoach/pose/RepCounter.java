@@ -13,6 +13,7 @@ package com.aicoach.pose;
  *                           └──── về rest: PARTIAL ┘   về rest: FULL ────┘
  *
  * Bắt đầu ở WAITING: người đang ngồi xổm sẵn lúc vào màn thì KHÔNG bị tính rep cho tới khi đứng thẳng.
+ * Một lần lặp kéo dài quá {@link #MAX_REP_MS} (VD ngồi xuống ghế nghỉ rồi đứng dậy) bị huỷ, quay về WAITING.
  * Số đo được làm mượt bằng trung bình trượt hàm mũ (EMA) để lọc nhiễu khung hình.
  */
 public final class RepCounter {
@@ -38,6 +39,11 @@ public final class RepCounter {
 
     /** Rep ngắn hơn mức này coi là rung/nhiễu, bỏ qua. */
     static final long MIN_REP_MS = 350;
+    /**
+     * Rep dài hơn mức này không phải là một lần tập mà là ngồi/dừng giữa chừng (ngồi ghế trông y hệt
+     * đáy squat) → huỷ, chờ người tập đứng thẳng lại. Squat chậm nhất (3 giây xuống – 3 giây lên) vẫn lọt.
+     */
+    static final long MAX_REP_MS = 10_000;
     /** Hệ số làm mượt EMA (0–1): càng lớn càng bám sát số đo mới. */
     static final double SMOOTHING = 0.6;
 
@@ -72,6 +78,7 @@ public final class RepCounter {
                 return Result.NONE;
 
             case MOVING:
+                if (tooLong(timeMs)) return Result.NONE;
                 trackExtreme(v);
                 if (isPeak(v)) {
                     state = State.PEAK;
@@ -84,6 +91,7 @@ public final class RepCounter {
                 return Result.NONE;
 
             case PEAK:
+                if (tooLong(timeMs)) return Result.NONE;
                 trackExtreme(v);
                 if (isRest(v)) {
                     state = State.REST;
@@ -115,6 +123,14 @@ public final class RepCounter {
         state = State.WAITING;
         smoothed = Double.NaN;
         extreme = Double.NaN;
+    }
+
+    /** Lần lặp kéo quá lâu → huỷ, về WAITING (phải đứng thẳng lại mới tính tiếp). */
+    private boolean tooLong(long timeMs) {
+        if (timeMs - moveStartMs <= MAX_REP_MS) return false;
+        state = State.WAITING;
+        extreme = Double.NaN;
+        return true;
     }
 
     private void trackExtreme(double v) {
