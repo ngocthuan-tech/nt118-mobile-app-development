@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="exercise_badge_lock">#929BA7</color>
     <!--
         BẢNG MÀU — lấy đúng từ Figma "AI Coach – Nhom8".
         Mọi người chỉ dùng tên màu (@color/brand_primary), không gõ mã #xxxxxx trong layout.
