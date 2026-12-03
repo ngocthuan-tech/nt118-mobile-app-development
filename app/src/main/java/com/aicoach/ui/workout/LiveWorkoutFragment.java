@@ -56,7 +56,8 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
     private WorkoutSessionViewModel sessionVm;
     private PoseCamera camera;
     private VoiceCoach voice;
-    private boolean voiceWarningShown;
+    /** Máy báo không phát được giọng trước khi View kịp tạo → hiện thông báo khi View sẵn sàng. */
+    private boolean voiceWarningPending;
     /** Màu icon loa theo ngữ cảnh hiện tại (hướng dẫn / nhắc / sai tư thế). */
     private VoicePrompt.Tone voiceTone = VoicePrompt.Tone.INFO;
     private final List<ObjectAnimator> waveAnimators = new ArrayList<>();
@@ -82,6 +83,12 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
 
         setupControls();
         voice.setSpeakingListener(this::showSpeaking);
+        if (voiceWarningPending) {
+            voiceWarningPending = false;
+            VoiceSetupHint.showUnavailable(binding.getRoot());
+        } else if (voice.canSpeak() && VoiceCoach.isMediaMuted(requireContext())) {
+            VoiceSetupHint.showMediaMuted(binding.getRoot());
+        }
         vm.state().observe(getViewLifecycleOwner(), this::render);
         vm.command().observe(getViewLifecycleOwner(), this::handleCommand);
         // Khối lượng theo giáo án (VD Plank 3 × 40 giây) + bài kế tiếp để AI báo trước
@@ -411,11 +418,12 @@ public class LiveWorkoutFragment extends BaseFragment<FragmentLiveWorkoutBinding
         return String.format(Locale.US, "%02d:%02d", sec / 60, sec % 60);
     }
 
+    /** VoiceCoach gọi (main thread, tối đa 1 lần mỗi lần mở app) khi máy không phát được giọng tiếng Việt. */
     private void onVoiceUnavailable() {
-        if (voiceWarningShown) return;
-        voiceWarningShown = true;
         if (binding != null) {
-            binding.getRoot().post(() -> showError(getString(R.string.ai_voice_unavailable)));
+            VoiceSetupHint.showUnavailable(binding.getRoot());
+        } else {
+            voiceWarningPending = true;
         }
     }
 

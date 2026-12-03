@@ -8,6 +8,8 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.navigation.NavController;
+import androidx.navigation.NavDestination;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.aicoach.R;
@@ -124,8 +126,16 @@ public class RestFragment extends BaseFragment<FragmentRestBinding> {
         }
     }
 
+    /**
+     * Chỉ quay lại khi vẫn đang đứng ở màn Nghỉ: bấm "Bỏ qua" 2 lần nhanh (hoặc bấm đúng lúc hết giờ)
+     * từng gọi navigateUp 2 lần → văng khỏi màn tập, mất tiến độ cả buổi.
+     */
     private void backToWorkout() {
-        NavHostFragment.findNavController(this).navigateUp();
+        NavController nav = NavHostFragment.findNavController(this);
+        NavDestination current = nav.getCurrentDestination();
+        if (current == null || current.getId() != R.id.restFragment) return;
+        if (timer != null) timer.cancel();
+        nav.navigateUp();
     }
 
     @Override

@@ -8,6 +8,8 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.navigation.NavController;
+import androidx.navigation.NavDestination;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.aicoach.R;
@@ -72,8 +74,11 @@ public class CountdownFragment extends BaseFragment<FragmentCountdownBinding> {
             @Override
             public void onFinish() {
                 if (binding == null) return;
-                NavHostFragment.findNavController(CountdownFragment.this)
-                        .navigate(CountdownFragmentDirections.actionCountdownToLive(exerciseId));
+                NavController nav = NavHostFragment.findNavController(CountdownFragment.this);
+                // Đã bấm Huỷ đúng lúc hết giờ → không còn ở màn này, navigate sẽ crash
+                NavDestination current = nav.getCurrentDestination();
+                if (current == null || current.getId() != R.id.countdownFragment) return;
+                nav.navigate(CountdownFragmentDirections.actionCountdownToLive(exerciseId));
             }
         }.start();
     }

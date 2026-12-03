@@ -84,11 +84,38 @@ public final class ExerciseRules {
         return String.format(Locale.US, pattern, Math.round(v));
     }
 
-    /** Tỉ lệ độ hạ hông của 1 chân; NaN nếu thiếu khớp hoặc cẳng chân quá ngắn trên ảnh. */
-    private static double hipDrop(PoseFrame f, int hip, int knee, int ankle) {
-        if (!f.allVisible(hip, knee, ankle)) return Double.NaN;
+    /**
+     * Cẳng chân (gối → cổ chân) phải dài ít nhất bằng ngần này lần thân (vai → hông) cùng bên.
+     * Người thật: ≈ 0.8–1.1, ở mọi hướng đứng (cả hai đoạn đều gần thẳng đứng nên xoay người không làm co).
+     * Ngồi sát camera, chân bị bàn / mép ảnh che → ML Kit "ép" chân đoán vào phần ảnh còn lại → tỉ lệ ≈ 0.1–0.2.
+     */
+    static final double MIN_SHIN_TO_TORSO = 0.4;
+    /** Cẳng chân ngắn hơn ngần này (tỉ lệ chiều cao ảnh) thì người đứng quá xa / điểm đoán, không chấm. */
+    static final double MIN_SHIN_TO_FRAME = 0.06;
+
+    /**
+     * Một chân thấy THẬT (không phải điểm ML Kit đoán): vai–hông–gối–cổ chân cùng bên đều trong ảnh,
+     * cổ chân thấp hơn gối, cẳng chân dài hợp lý so với thân và so với ảnh.
+     */
+    static boolean legPlausible(PoseFrame f, int shoulder, int hip, int knee, int ankle) {
+        if (!f.allVisible(shoulder, hip, knee, ankle)) return false;
+        if (f.y(ankle) <= f.y(knee)) return false;
+        double shin = PoseMath.dist(f, knee, ankle);
+        double torso = PoseMath.dist(f, shoulder, hip);
+        return shin >= f.height() * MIN_SHIN_TO_FRAME && shin >= torso * MIN_SHIN_TO_TORSO;
+    }
+
+    /** Thấy toàn thân thật: có người (vai + hông) và ít nhất 1 chân {@link #legPlausible}. */
+    static boolean fullBodyPlausible(PoseFrame f) {
+        return f.hasPerson()
+                && (legPlausible(f, LEFT_SHOULDER, LEFT_HIP, LEFT_KNEE, LEFT_ANKLE)
+                || legPlausible(f, RIGHT_SHOULDER, RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE));
+    }
+
+    /** Tỉ lệ độ hạ hông của 1 chân; NaN nếu chân đó không thấy thật (xem {@link #legPlausible}). */
+    private static double hipDrop(PoseFrame f, int shoulder, int hip, int knee, int ankle) {
+        if (!legPlausible(f, shoulder, hip, knee, ankle)) return Double.NaN;
         double shin = f.y(ankle) - f.y(knee);
-        if (shin < f.height() * 0.03) return Double.NaN;
         return (f.y(knee) - f.y(hip)) / shin;
     }
 
@@ -144,8 +171,8 @@ public final class ExerciseRules {
 
         @Override
         public FrameAnalysis analyze(PoseFrame f) {
-            double l = hipDrop(f, LEFT_HIP, LEFT_KNEE, LEFT_ANKLE);
-            double r = hipDrop(f, RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE);
+            double l = hipDrop(f, LEFT_SHOULDER, LEFT_HIP, LEFT_KNEE, LEFT_ANKLE);
+            double r = hipDrop(f, RIGHT_SHOULDER, RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE);
             double drop = PoseMath.meanIgnoringNaN(l, r);
             if (Double.isNaN(drop) || !f.hasPerson()) return FrameAnalysis.notVisible();
 
@@ -314,8 +341,8 @@ public final class ExerciseRules {
 
         @Override
         public FrameAnalysis analyze(PoseFrame f) {
-            double l = hipDrop(f, LEFT_HIP, LEFT_KNEE, LEFT_ANKLE);
-            double r = hipDrop(f, RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE);
+            double l = hipDrop(f, LEFT_SHOULDER, LEFT_HIP, LEFT_KNEE, LEFT_ANKLE);
+            double r = hipDrop(f, RIGHT_SHOULDER, RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE);
             // Chân trước là chân có hông hạ gần ngang gối nhất → lấy giá trị nhỏ hơn
             double drop = Double.isNaN(l) ? r : Double.isNaN(r) ? l : Math.min(l, r);
             if (Double.isNaN(drop) || !f.hasPerson()) return FrameAnalysis.notVisible();
@@ -445,7 +472,9 @@ public final class ExerciseRules {
 
         @Override
         public FrameAnalysis analyze(PoseFrame f) {
-            if (!f.allVisible(LEFT_SHOULDER, RIGHT_SHOULDER, LEFT_HIP, RIGHT_HIP, LEFT_ELBOW, RIGHT_ELBOW)) {
+            if (!f.allVisible(LEFT_SHOULDER, RIGHT_SHOULDER, LEFT_HIP, RIGHT_HIP, LEFT_ELBOW, RIGHT_ELBOW)
+                    || !fullBodyPlausible(f)) {
+                // Ngồi trước máy vung tay không phải bật nhảy: phải thấy cả chân thật
                 return FrameAnalysis.notVisible();
             }
             double arms = PoseMath.meanIgnoringNaN(
@@ -498,6 +527,8 @@ public final class ExerciseRules {
         @Override
         public FrameAnalysis analyze(PoseFrame f) {
             if (!f.allVisible(LEFT_SHOULDER, RIGHT_SHOULDER, LEFT_HIP, RIGHT_HIP)) return FrameAnalysis.notVisible();
+            // Ngồi thì gối luôn ngang hông (trông như đang nâng gối) → phải thấy ít nhất 1 chân thật
+            if (!fullBodyPlausible(f)) return FrameAnalysis.notVisible();
             double torso = torsoLength(f);
             if (torso < 1) return FrameAnalysis.notVisible();
             double l = f.visible(LEFT_KNEE) ? (f.y(LEFT_KNEE) - f.y(LEFT_HIP)) / torso : Double.NaN;
@@ -539,7 +570,8 @@ public final class ExerciseRules {
         @Override
         public FrameAnalysis analyze(PoseFrame f) {
             int[] s = clearerSide(f);
-            if (!f.allVisible(s[H], s[A]) || !(f.visible(LEFT_WRIST) || f.visible(RIGHT_WRIST))) {
+            if (!f.allVisible(s[H], s[A]) || !(f.visible(LEFT_WRIST) || f.visible(RIGHT_WRIST))
+                    || !fullBodyPlausible(f)) {
                 return FrameAnalysis.notVisible();
             }
             double legLen = f.y(s[A]) - f.y(s[H]);
