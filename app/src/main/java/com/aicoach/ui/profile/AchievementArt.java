@@ -3,7 +3,6 @@ package com.aicoach.ui.profile;
 import android.widget.ImageView;
 import com.aicoach.R;
 import com.aicoach.domain.AchievementRules;
-import com.bumptech.glide.Glide;
 import java.text.NumberFormat;
 import java.util.Locale;
 
@@ -12,7 +11,8 @@ final class AchievementArt {
     static String number(long value) { return NumberFormat.getIntegerInstance(new Locale("vi", "VN")).format(value); }
     static void bind(ImageView image, AchievementRules.Tier tier) {
         image.setImageTintList(null);
-        Glide.with(image).load(drawable(tier)).override(432, 432).fitCenter().into(image);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setImageResource(drawable(tier));
     }
     @androidx.annotation.DrawableRes static int drawable(AchievementRules.Tier tier) {
         switch (tier.id) {
