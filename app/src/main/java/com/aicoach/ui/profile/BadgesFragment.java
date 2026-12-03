@@ -42,7 +42,15 @@ public class BadgesFragment extends BaseFragment<FragmentBadgesBinding> {
             ItemExerciseRankBinding b = ItemExerciseRankBinding.bind(row);
             long xp = e.getTotalXp();
             boolean earned = AchievementRules.earnedExerciseBadge(xp);
-            b.imgRankFrame.setImageResource(earned ? R.drawable.rank_master : R.drawable.ic_lock_24);
+            b.imgRankFrame.setImageResource(earned ? R.drawable.exercise_master_frame : R.drawable.ic_lock_24);
+            float scale = earned ? 1f : 0.74f;
+            b.imgRankFrame.setScaleX(scale);
+            b.imgRankFrame.setScaleY(scale);
+            if (earned) {
+                b.imgRankFrame.clearColorFilter();
+            } else {
+                b.imgRankFrame.setColorFilter(row.getContext().getColor(R.color.exercise_badge_lock));
+            }
             ExerciseImages.bind(b.imgRankExercise, e.getImageName());
             b.imgRankExercise.setVisibility(earned ? View.VISIBLE : View.GONE);
             b.tvExerciseName.setText(getString(R.string.achievement_master_badge, e.getExerciseName()));
