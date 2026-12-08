@@ -1,11 +1,3 @@
-# AI Coach — Huấn luyện viên thể dục tại nhà với AI
-
-[![Android CI](https://github.com/ngocthuan-tech/nt118-mobile-app-development/actions/workflows/android-ci.yml/badge.svg)](https://github.com/ngocthuan-tech/nt118-mobile-app-development/actions/workflows/android-ci.yml)
-[![Backend CI](https://github.com/ngocthuan-tech/nt118-mobile-app-development/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/ngocthuan-tech/nt118-mobile-app-development/actions/workflows/backend-ci.yml)
-[![Admin Web CI](https://github.com/ngocthuan-tech/nt118-mobile-app-development/actions/workflows/admin-web-ci.yml/badge.svg)](https://github.com/ngocthuan-tech/nt118-mobile-app-development/actions/workflows/admin-web-ci.yml)
-
-> **🔁 Giảng viên dựng lại hệ thống (Reproducibility):** làm theo [**REPRODUCE.md**](REPRODUCE.md) — từng bước copy–dán lệnh, khớp với video hướng dẫn. Bản nộp cuối kỳ là tag **`v1.0-final`**.
-
 AI Coach là ứng dụng Android giúp người dùng **tập thể dục tại nhà không cần huấn luyện viên**: camera điện thoại + ML Kit Pose Detection nhận diện khung xương theo thời gian thực để **tự đếm số lần tập, phát hiện sai tư thế và nhắc sửa bằng giọng nói tiếng Việt**. Đi kèm là giáo án cá nhân hoá, lịch sử và thống kê, danh hiệu theo XP, thử thách với bạn bè, bảng xếp hạng và một trang web quản trị.
 
 ## Thông tin đồ án
