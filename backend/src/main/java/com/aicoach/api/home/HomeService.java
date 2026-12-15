@@ -115,7 +115,7 @@ public class HomeService {
             List<PlanDayDto> planDays = PlanService.days(plan, exerciseById);
             PlanProgress.Result progressOfPlan = PlanProgress.compute(planDays,
                     sessions.findByUserIdAndPlanIdAndStartedAtGreaterThanEqual(
-                            userId, plan.getId(), VnTime.startOf(start)));
+                            userId, plan.getId(), VnTime.startOf(start)), today);
             int done = progressOfPlan.sessionsDone();
             int total = planDays.size();
             int totalWeeks = Math.max(1, (int) Math.ceil(plan.getDurationDays() / 7.0));

@@ -36,14 +36,17 @@ public final class PlanProgress {
         return s.getTargetReps() <= 0 || s.getCorrectReps() * 2 >= s.getTargetReps();
     }
 
-    public static Result compute(List<PlanDayDto> days, List<WorkoutSession> planSessions) {
+    public static Result compute(List<PlanDayDto> days, List<WorkoutSession> planSessions, LocalDate today) {
         Set<LocalDate> legacyDates = new HashSet<>();
-        Map<Integer, Set<String>> doneByDay = new HashMap<>();
+        Map<Integer, Map<LocalDate, Set<String>>> doneByDay = new HashMap<>();
         for (WorkoutSession s : planSessions) {
+            LocalDate date = VnTime.dateOf(s.getStartedAt());
+            if (date.isAfter(today)) continue;
             if (s.getPlanDay() == null) {
-                legacyDates.add(VnTime.dateOf(s.getStartedAt()));
+                legacyDates.add(date);
             } else if (countsTowardPlan(s)) {
-                doneByDay.computeIfAbsent(s.getPlanDay(), k -> new HashSet<>()).add(s.getExerciseId());
+                doneByDay.computeIfAbsent(s.getPlanDay(), k -> new HashMap<>())
+                        .computeIfAbsent(date, k -> new HashSet<>()).add(s.getExerciseId());
             }
         }
 
@@ -56,7 +59,7 @@ public final class PlanProgress {
             return new Result(done, null, List.of());
         }
         PlanDayDto current = days.get(done);
-        Set<String> doneToday = doneByDay.getOrDefault(current.dayIndex(), Set.of());
+        Set<String> doneToday = doneByDay.getOrDefault(current.dayIndex(), Map.of()).getOrDefault(today, Set.of());
         List<String> ordered = new ArrayList<>();
         for (PlanItemDto item : current.items()) {
             if (doneToday.contains(item.exerciseId())) ordered.add(item.exerciseId());
@@ -64,12 +67,9 @@ public final class PlanProgress {
         return new Result(done, current.dayIndex(), ordered);
     }
 
-    private static boolean isComplete(PlanDayDto day, Map<Integer, Set<String>> doneByDay) {
-        Set<String> done = doneByDay.get(day.dayIndex());
-        if (done == null || day.items().isEmpty()) return false;
-        for (PlanItemDto item : day.items()) {
-            if (!done.contains(item.exerciseId())) return false;
-        }
-        return true;
+    private static boolean isComplete(PlanDayDto day, Map<Integer, Map<LocalDate, Set<String>>> doneByDay) {
+        if (day.items().isEmpty()) return false;
+        return doneByDay.getOrDefault(day.dayIndex(), Map.of()).values().stream()
+                .anyMatch(ids -> day.items().stream().allMatch(item -> ids.contains(item.exerciseId())));
     }
 }
