@@ -19,6 +19,7 @@ import com.aicoach.R;
 import com.aicoach.common.BaseFragment;
 import com.aicoach.common.ExerciseImages;
 import com.aicoach.common.Resource;
+import com.aicoach.common.TrainingDayObserver;
 import com.aicoach.data.model.HomeData;
 import com.aicoach.data.model.Plan;
 import com.aicoach.databinding.FragmentHomeBinding;
@@ -75,14 +76,9 @@ public class HomeFragment extends BaseFragment<FragmentHomeBinding> {
 
         binding.swipeRefresh.setOnRefreshListener(() -> vm.load());
 
+        getViewLifecycleOwner().getLifecycle().addObserver(new TrainingDayObserver(vm::refreshIfStale));
         vm.getHome().observe(getViewLifecycleOwner(), this::render);
 
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        vm.refreshIfStale();
     }
 
     private void render(@Nullable Resource<HomeData> r) {

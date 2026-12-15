@@ -15,6 +15,7 @@ import com.aicoach.NavRootDirections;
 import com.aicoach.R;
 import com.aicoach.common.BaseFragment;
 import com.aicoach.common.Resource;
+import com.aicoach.common.TrainingDayObserver;
 import com.aicoach.data.local.SettingsPrefs;
 import com.aicoach.data.model.HomeData;
 import com.aicoach.data.model.Plan;
@@ -63,6 +64,10 @@ public class PlanDetailFragment extends BaseFragment<FragmentPlanDetailBinding> 
         NavController nav = NavHostFragment.findNavController(this);
 
         vm = new ViewModelProvider(this).get(PlanDetailViewModel.class);
+        if (!preview) {
+            getViewLifecycleOwner().getLifecycle().addObserver(
+                    new TrainingDayObserver(vm::refreshProgressIfStale));
+        }
         adapter = new PlanSessionAdapter(new PlanSessionAdapter.Listener() {
             @Override
             public void onStartSession(@NonNull PlanSessionItem session) {
@@ -105,12 +110,6 @@ public class PlanDetailFragment extends BaseFragment<FragmentPlanDetailBinding> 
         });
 
         vm.init(planId, sessionsDone >= 0);
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        if (!preview) vm.refreshProgressIfStale();
     }
 
     /** Số buổi đã xong + bài đã tập hôm nay lấy mới từ server (tham số điều hướng có thể đã cũ). */
