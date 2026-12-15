@@ -9,9 +9,12 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 
 import com.aicoach.common.Resource;
+import com.aicoach.common.TrainingDayObserver;
 import com.aicoach.common.WorkoutSavedSignal;
 import com.aicoach.data.model.HomeData;
 import com.aicoach.data.repository.HomeRepository;
+
+import java.time.LocalDate;
 
 /**
  * Figma 21 — gọi GET home một lần trong constructor (xoay màn hình không gọi lại).
@@ -25,6 +28,7 @@ public class HomeViewModel extends AndroidViewModel {
     private final MediatorLiveData<Resource<HomeData>> home = new MediatorLiveData<>();
     private LiveData<Resource<HomeData>> source;
     private long loadedAt;
+    private LocalDate loadedDate;
     /** Phiên bản dữ liệu buổi tập lúc tải — vừa lưu buổi tập mới thì tải lại ngay (không chờ 30 giây). */
     private long loadedVersion;
     private HomeData last;
@@ -45,16 +49,21 @@ public class HomeViewModel extends AndroidViewModel {
         if (current != null && current.status == Resource.Status.LOADING) return;
 
         if (source != null) home.removeSource(source);
+        LocalDate requestDate = TrainingDayObserver.today();
         loadedVersion = WorkoutSavedSignal.version();
         source = repo.getHome();
         LiveData<Resource<HomeData>> src = source;
         home.addSource(src, r -> {
             if (r.status == Resource.Status.SUCCESS) {
+                loadedDate = requestDate;
                 last = r.data;
                 loadedAt = SystemClock.elapsedRealtime();
             }
             home.setValue(r);
-            if (r.status != Resource.Status.LOADING) home.removeSource(src);
+            if (r.status != Resource.Status.LOADING) {
+                home.removeSource(src);
+                if (!requestDate.equals(TrainingDayObserver.today())) load();
+            }
         });
     }
 
@@ -62,6 +71,8 @@ public class HomeViewModel extends AndroidViewModel {
         Resource<HomeData> r = home.getValue();
         boolean loading = r != null && r.status == Resource.Status.LOADING;
         boolean workoutSaved = WorkoutSavedSignal.version() != loadedVersion;
-        if (!loading && (workoutSaved || (loadedAt > 0 && SystemClock.elapsedRealtime() - loadedAt > STALE_MS))) load();
+        boolean newDay = loadedDate != null && !loadedDate.equals(TrainingDayObserver.today());
+        boolean expired = loadedAt > 0 && SystemClock.elapsedRealtime() - loadedAt > STALE_MS;
+        if (!loading && (workoutSaved || newDay || expired)) load();
     }
 }

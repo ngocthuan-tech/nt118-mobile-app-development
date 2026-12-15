@@ -9,6 +9,7 @@ import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.aicoach.common.Resource;
+import com.aicoach.common.TrainingDayObserver;
 import com.aicoach.common.WorkoutSavedSignal;
 import com.aicoach.data.model.HomeData;
 import com.aicoach.data.model.Plan;
@@ -16,6 +17,8 @@ import com.aicoach.data.model.User;
 import com.aicoach.data.repository.HomeRepository;
 import com.aicoach.data.repository.PlanRepository;
 import com.aicoach.util.RequestTracker;
+
+import java.time.LocalDate;
 
 /** Figma 26 — GET plans/{id}, tuần đang xem, "Theo giáo án này" (PUT users/me {activePlanId}). */
 public class PlanDetailViewModel extends AndroidViewModel {
@@ -26,6 +29,7 @@ public class PlanDetailViewModel extends AndroidViewModel {
     private final MediatorLiveData<HomeData> progress = new MediatorLiveData<>();
     private long progressVersion = -1;
     private boolean progressLoading;
+    private LocalDate progressDate;
     private final MediatorLiveData<Resource<Plan>> plan = new MediatorLiveData<>();
     private final MutableLiveData<Integer> selectedWeek = new MutableLiveData<>();
     /** Các buổi người dùng đang bung xem danh sách bài (theo dayIndex), giữ qua xoay màn. */
@@ -45,7 +49,10 @@ public class PlanDetailViewModel extends AndroidViewModel {
 
     /** Tải tiến độ (GET /home) khi mở màn hoặc khi vừa lưu buổi tập mới (quay về từ màn tập). */
     public void refreshProgressIfStale() {
-        if (progressLoading || WorkoutSavedSignal.version() == progressVersion) return;
+        if (progressLoading) return;
+        LocalDate today = TrainingDayObserver.today();
+        if (today.equals(progressDate) && WorkoutSavedSignal.version() == progressVersion) return;
+        progressDate = today;
         progressVersion = WorkoutSavedSignal.version();
         progressLoading = true;
         LiveData<Resource<HomeData>> src = homeRepo.getHome();
@@ -53,6 +60,10 @@ public class PlanDetailViewModel extends AndroidViewModel {
             if (r.status == Resource.Status.LOADING) return;
             progress.removeSource(src);
             progressLoading = false;
+            if (!today.equals(TrainingDayObserver.today())) {
+                refreshProgressIfStale();
+                return;
+            }
             if (r.status == Resource.Status.SUCCESS && r.data != null) progress.setValue(r.data);
             else progressVersion = -1;   // lỗi mạng → lần sau thử lại
         });
