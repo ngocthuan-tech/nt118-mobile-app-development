@@ -15,6 +15,7 @@ import java.time.ZonedDateTime;
 /** Refresh a visible screen at Vietnamese midnight or when returning on a new date. */
 public final class TrainingDayObserver implements DefaultLifecycleObserver {
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final long MIDNIGHT_MARGIN_MS = 3_000;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable refresh;
     private final Runnable tick = this::checkDate;
@@ -39,6 +40,8 @@ public final class TrainingDayObserver implements DefaultLifecycleObserver {
         LocalDate date = now.toLocalDate();
         refresh.run();
         long delay = Duration.between(now, date.plusDays(1).atStartOfDay(VN)).toMillis();
-        handler.postDelayed(tick, delay + 100);
+        // "Hôm nay" do đồng hồ SERVER quyết định: chờ dư vài giây để máy lệch giờ một chút
+        // không gọi API trước khi server sang ngày mới (sẽ nhận lại dữ liệu của hôm qua).
+        handler.postDelayed(tick, delay + MIDNIGHT_MARGIN_MS);
     }
 }

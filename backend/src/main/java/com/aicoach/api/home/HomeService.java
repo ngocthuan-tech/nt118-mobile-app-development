@@ -47,7 +47,7 @@ public class HomeService {
                              boolean completed) {
     }
 
-    /** doneExerciseIds: các bài của buổi giáo án hôm nay đã tập xong — app hiện dấu tích và không bắt tập lại. */
+    /** doneExerciseIds: các bài của buổi giáo án đã tập xong TRONG HÔM NAY — app hiện dấu tích và không bắt tập lại. */
     public record TodayWorkout(Integer planDayIndex, int estimatedMinutes, List<PlanItemDto> exercises,
                                List<String> doneExerciseIds) {
     }
@@ -111,7 +111,7 @@ public class HomeService {
         Plan plan = user.getActivePlanId() == null ? null : plans.findById(user.getActivePlanId()).orElse(null);
         if (plan != null) {
             LocalDate start = user.getPlanStartDate() != null ? user.getPlanStartDate() : today;
-            // Buổi giáo án chỉ XONG khi tập đủ mọi bài của buổi đó (xem PlanProgress).
+            // Buổi giáo án chỉ XONG khi tập đủ mọi bài của buổi đó trong cùng một ngày (xem PlanProgress).
             List<PlanDayDto> planDays = PlanService.days(plan, exerciseById);
             PlanProgress.Result progressOfPlan = PlanProgress.compute(planDays,
                     sessions.findByUserIdAndPlanIdAndStartedAtGreaterThanEqual(
